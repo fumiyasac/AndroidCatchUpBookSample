@@ -39,12 +39,28 @@ object TestCaseLoader {
     data class Cases(
         val aprilMonthlySummary: MonthSummaryExpectation,
         val aprilDay3: DaySummaryExpectation,
+        val aprilCalendar: CalendarExpectation,
         val aprilCategoryExpense: CategoryExpenseExpectation,
         val editTransportTo600: EditExpectation,
         val deleteTransport: DeleteExpectation,
         val monthBoundary: MonthBoundaryExpectation,
         val ocrReceiptParse: OcrExpectation
     )
+
+    @Serializable
+    data class CalendarExpectation(
+        val year: Int,
+        val month: Int,
+        val daySummaries: List<DaySummary>
+    ) {
+        @Serializable
+        data class DaySummary(
+            val date: String,
+            val incomeTotal: Long,
+            val expenseTotal: Long,
+            val entryIdsInDisplayOrder: List<String>
+        )
+    }
 
     @Serializable
     data class MonthSummaryExpectation(
