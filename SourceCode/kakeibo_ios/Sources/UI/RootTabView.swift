@@ -21,7 +21,7 @@ struct RootTabView: View {
                     Label("カレンダー", systemImage: "calendar")
                 }
 
-            PlaceholderView(title: "月別支出グラフ", note: "M3 で実装予定")
+            ExpenseGraphView(period: $selectedPeriod)
                 .tabItem {
                     Label("グラフ", systemImage: "chart.pie")
                 }
