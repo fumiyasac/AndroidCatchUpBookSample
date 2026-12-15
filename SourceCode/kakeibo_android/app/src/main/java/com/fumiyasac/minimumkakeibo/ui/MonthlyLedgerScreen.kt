@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -82,6 +83,8 @@ fun MonthlyLedgerScreen(
     var showingForm by remember { mutableStateOf(false) }
     var editing: LedgerEntry? by remember { mutableStateOf(null) }
     var pendingDelete: LedgerEntry? by remember { mutableStateOf(null) }
+    var showingPasscodeSettings by remember { mutableStateOf(false) }
+    val passcodeStore = (context.applicationContext as MinimumKakeiboApplication).container.passcodeStore
 
     Scaffold(
         containerColor = OliveGreen.Background,
@@ -91,7 +94,16 @@ fun MonthlyLedgerScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = OliveGreen.Primary,
                     titleContentColor = OliveGreen.OnPrimary
-                )
+                ),
+                navigationIcon = {
+                    IconButton(onClick = { showingPasscodeSettings = true }) {
+                        Icon(
+                            Icons.Filled.Settings,
+                            contentDescription = "設定",
+                            tint = OliveGreen.OnPrimary
+                        )
+                    }
+                }
             )
         },
         floatingActionButton = {
@@ -135,6 +147,14 @@ fun MonthlyLedgerScreen(
             editing = editing,
             onDismiss = { showingForm = false },
             onSave = { viewModel.save(it); showingForm = false }
+        )
+    }
+
+    if (showingPasscodeSettings) {
+        PasscodeSettingsDialog(
+            store = passcodeStore,
+            onDismiss = { showingPasscodeSettings = false },
+            onApplied = { /* no-op: Gate は Activity 側の lifecycle 経由で再評価する */ }
         )
     }
 
