@@ -30,11 +30,23 @@ enum TestCaseLoader {
     struct Cases: Decodable {
         let aprilMonthlySummary: MonthSummaryExpectation
         let aprilDay3: DaySummaryExpectation
+        let aprilCalendar: CalendarExpectation
         let aprilCategoryExpense: CategoryExpenseExpectation
         let editTransportTo600: EditExpectation
         let deleteTransport: DeleteExpectation
         let monthBoundary: MonthBoundaryExpectation
         let ocrReceiptParse: OcrExpectation
+    }
+    struct CalendarExpectation: Decodable {
+        let year: Int
+        let month: Int
+        let daySummaries: [DaySummary]
+        struct DaySummary: Decodable {
+            let date: String
+            let incomeTotal: Int64
+            let expenseTotal: Int64
+            let entryIdsInDisplayOrder: [String]
+        }
     }
     struct MonthSummaryExpectation: Decodable {
         let year: Int

@@ -16,7 +16,7 @@ struct RootTabView: View {
                     Label("TOP", systemImage: "yensign.circle")
                 }
 
-            PlaceholderView(title: "月別家計簿カレンダー", note: "M2 で実装予定")
+            CalendarView(period: $selectedPeriod)
                 .tabItem {
                     Label("カレンダー", systemImage: "calendar")
                 }
