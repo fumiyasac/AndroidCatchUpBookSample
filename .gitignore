@@ -1,0 +1,40 @@
+# ===== 書籍原稿・開発メモ（公開しない） =====
+/Memo/
+/Book/
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+
+# ===== Xcode / iOS =====
+SourceCode/kakeibo_ios/**/xcuserdata/
+SourceCode/kakeibo_ios/**/*.xcworkspace/xcuserdata/
+SourceCode/kakeibo_ios/DerivedData/
+SourceCode/kakeibo_ios/build/
+SourceCode/kakeibo_ios/*.xcodeproj/project.xcworkspace/xcuserdata/
+# XcodeGen は project.yml から xcodeproj を再生成するため、生成物は無視する
+SourceCode/kakeibo_ios/MinimumKakeibo.xcodeproj/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# ===== Android / Gradle =====
+SourceCode/kakeibo_android/.gradle/
+SourceCode/kakeibo_android/build/
+SourceCode/kakeibo_android/**/build/
+SourceCode/kakeibo_android/.idea/
+SourceCode/kakeibo_android/local.properties
+SourceCode/kakeibo_android/captures/
+SourceCode/kakeibo_android/**/*.iml
+SourceCode/kakeibo_android/.cxx/
+
+# ===== Node / TypeScript =====
+SourceCode/kakeibo_backend/node_modules/
+SourceCode/kakeibo_backend/dist/
+SourceCode/kakeibo_backend/*.log
+SourceCode/kakeibo_backend/db.json
+
+# ===== その他 =====
+*.swp
+*.swo
+*~
