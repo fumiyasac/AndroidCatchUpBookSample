@@ -14,6 +14,8 @@ serialization = "1.7.3"
 retrofit = "2.11.0"
 retrofitKotlinxSerialization = "1.0.0"
 okhttp = "4.12.0"
+mlkitTextRecognitionJa = "16.0.1"
+playServicesTasks = "18.2.0"
 junit = "4.13.2"
 turbine = "1.1.0"
 kotlinxSerializationPlugin = "2.0.21"
@@ -43,6 +45,8 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 retrofit-core = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 retrofit-kotlinx-serialization-converter = { group = "com.squareup.retrofit2", name = "converter-kotlinx-serialization", version.ref = "retrofit" }
 okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
+mlkit-text-recognition-japanese = { group = "com.google.mlkit", name = "text-recognition-japanese", version.ref = "mlkitTextRecognitionJa" }
+kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutines" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 

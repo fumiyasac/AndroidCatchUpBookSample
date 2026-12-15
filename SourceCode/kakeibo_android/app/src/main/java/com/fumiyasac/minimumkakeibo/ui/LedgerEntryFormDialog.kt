@@ -1,5 +1,9 @@
 package com.fumiyasac.minimumkakeibo.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,22 +16,32 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.fumiyasac.minimumkakeibo.data.MlKitReceiptOcr
 import com.fumiyasac.minimumkakeibo.domain.LedgerAmountValidator
 import com.fumiyasac.minimumkakeibo.domain.LedgerCategories
 import com.fumiyasac.minimumkakeibo.domain.LedgerEntry
 import com.fumiyasac.minimumkakeibo.domain.LedgerKind
+import com.fumiyasac.minimumkakeibo.domain.ReceiptCandidate
+import com.fumiyasac.minimumkakeibo.domain.ReceiptCandidateExtractor
 import com.fumiyasac.minimumkakeibo.domain.YearMonthDay
+import com.fumiyasac.minimumkakeibo.ui.theme.OliveGreen
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,6 +66,35 @@ fun LedgerEntryFormDialog(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showCategoryPicker by remember { mutableStateOf(false) }
     var showKindPicker by remember { mutableStateOf(false) }
+
+    // レシート読み取り（M6）用の一時状態
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var scanning by remember { mutableStateOf(false) }
+    var scanError by remember { mutableStateOf<String?>(null) }
+    var candidate by remember { mutableStateOf<ReceiptCandidate?>(null) }
+    val picker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult // 選択キャンセルでは値を保つ
+        scanError = null
+        scanning = true
+        scope.launch {
+            try {
+                val lines = MlKitReceiptOcr().recognizeLines(context, uri)
+                if (lines.isEmpty()) {
+                    scanError = "文字を認識できませんでした。もう一度撮影してください。"
+                } else {
+                    candidate = ReceiptCandidateExtractor.extract(lines)
+                }
+            } catch (t: Throwable) {
+                // 読み取り失敗でも入力中の値は保つ
+                scanError = "読み取りに失敗しました: ${t.message ?: "不明なエラー"}"
+            } finally {
+                scanning = false
+            }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -125,6 +168,47 @@ fun LedgerEntryFormDialog(
                     label = { Text("メモ（任意）") },
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                // レシート読み取り（支出のときだけ）
+                if (kind == LedgerKind.EXPENSE) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("レシートから読み取る（任意）", color = OliveGreen.Primary)
+                    OutlinedButton(
+                        onClick = {
+                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        enabled = !scanning,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (scanning) "読み取り中…" else "レシート画像を選ぶ")
+                    }
+                    scanError?.let { Text(it, color = OliveGreen.Expense) }
+                    candidate?.let { c ->
+                        Spacer(modifier = Modifier.height(4.dp))
+                        c.date?.let { d ->
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text("日付: ${d}", modifier = Modifier.weight(1f))
+                                Button(onClick = { dateText = d.toString() }) { Text("適用") }
+                            }
+                        } ?: Text("日付: 認識できず（手入力してください）")
+                        c.amount?.let { a ->
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text("合計: ${a}円", modifier = Modifier.weight(1f))
+                                Button(onClick = { amountText = a.toString() }) { Text("適用") }
+                            }
+                        } ?: Text("合計: 認識できず（手入力してください）")
+                        c.shopName?.let { s ->
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text("店名: ${s}", modifier = Modifier.weight(1f))
+                                Button(onClick = { memo = s }) { Text("メモに") }
+                            }
+                        } ?: Text("店名: 認識できず")
+                    }
+                    Text(
+                        "画像はサーバーへ送信せず端末内で処理します。候補はあなたが確認して保存するまで明細になりません。",
+                        color = OliveGreen.Primary
+                    )
+                }
 
                 errorMessage?.let { Text(it) }
                 Spacer(modifier = Modifier.height(4.dp))
