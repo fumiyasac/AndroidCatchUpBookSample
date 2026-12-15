@@ -1,4 +1,6 @@
 import SwiftUI
+import PhotosUI
+import UIKit
 
 /// 収入/支出の入力フォーム。追加・編集で共通。
 /// 既存明細があれば `editing`、なければ nil。日付の初期値は `initialDate`（追加モード時）。
@@ -15,6 +17,12 @@ struct LedgerEntryFormView: View {
     @State private var memo: String
     @State private var dateSelection: Date
     @State private var errorMessage: String?
+
+    // レシート読み取り（M6）用の一時状態
+    @State private var photoItem: PhotosPickerItem?
+    @State private var isScanning = false
+    @State private var scanErrorMessage: String?
+    @State private var candidate: ReceiptCandidate?
 
     init(
         initialDate: YearMonthDay,
@@ -72,6 +80,22 @@ struct LedgerEntryFormView: View {
                     TextField("", text: $memo, axis: .vertical)
                         .lineLimit(1...4)
                 }
+                if kind == .expense {
+                    Section("レシートから読み取る（任意）") {
+                        PhotosPicker(selection: $photoItem, matching: .images) {
+                            Label(isScanning ? "読み取り中…" : "レシート画像を選ぶ", systemImage: "doc.viewfinder")
+                        }
+                        .disabled(isScanning)
+                        if let scanErrorMessage {
+                            Text(scanErrorMessage).font(.caption).foregroundStyle(OliveGreen.expense)
+                        }
+                        if let candidate {
+                            candidateCard(candidate)
+                        }
+                        Text("画像はサーバーへ送信せず端末内で処理します。候補はあなたが確認して保存するまで明細になりません。")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
                 if let errorMessage {
                     Section {
                         Text(errorMessage).foregroundStyle(OliveGreen.expense)
@@ -79,6 +103,10 @@ struct LedgerEntryFormView: View {
                 }
             }
             .navigationTitle(editing == nil ? "明細を追加" : "明細を編集")
+            .onChange(of: photoItem) { _, newItem in
+                guard let newItem else { return }
+                Task { await scan(photoItem: newItem) }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("キャンセル") { dismiss() }
@@ -88,6 +116,63 @@ struct LedgerEntryFormView: View {
                         .tint(OliveGreen.primary)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func candidateCard(_ candidate: ReceiptCandidate) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("認識結果の候補").font(.footnote).foregroundStyle(.secondary)
+            if let date = candidate.date {
+                HStack {
+                    Label("日付: \(date.description)", systemImage: "calendar")
+                    Spacer()
+                    Button("適用") { dateSelection = date.toDate() }.buttonStyle(.bordered)
+                }
+            } else {
+                Text("日付: 認識できず（手入力してください）").font(.caption).foregroundStyle(.secondary)
+            }
+            if let amount = candidate.amount {
+                HStack {
+                    Label("合計: \(amount)円", systemImage: "yensign.circle")
+                    Spacer()
+                    Button("適用") { amountText = String(amount) }.buttonStyle(.bordered)
+                }
+            } else {
+                Text("合計: 認識できず（手入力してください）").font(.caption).foregroundStyle(.secondary)
+            }
+            if let shop = candidate.shopName {
+                HStack {
+                    Label("店名: \(shop)", systemImage: "storefront")
+                    Spacer()
+                    Button("メモに") { memo = shop }.buttonStyle(.bordered)
+                }
+            } else {
+                Text("店名: 認識できず").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func scan(photoItem: PhotosPickerItem) async {
+        scanErrorMessage = nil
+        isScanning = true
+        defer { isScanning = false }
+        do {
+            guard let data = try await photoItem.loadTransferable(type: Data.self),
+                  let image = UIImage(data: data) else {
+                scanErrorMessage = "選択した画像を読み込めませんでした。"
+                return
+            }
+            let lines = try await VisionReceiptOcr().recognizeLines(in: image)
+            if lines.isEmpty {
+                scanErrorMessage = "文字を認識できませんでした。もう一度撮影してください。"
+                return
+            }
+            candidate = ReceiptCandidateExtractor.extract(from: lines)
+        } catch {
+            // 読み取り失敗でも入力中の値は保つ
+            scanErrorMessage = "読み取りに失敗しました: \(error.localizedDescription)"
         }
     }
 
