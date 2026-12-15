@@ -111,6 +111,10 @@
       "difference": 0,
       "entryIdsInDisplayOrder": []
     },
+    "columnsOrder": {
+      "$comment": "ミニコラム一覧の表示順。サーバ側も同じ順で返すが、クライアントでも公開日降順→ID昇順で再ソートして期待順を保証する。",
+      "expectedIdsInDisplayOrder": ["C001", "C002", "C003", "C004", "C005"]
+    },
     "ocrReceiptParse": {
       "$comment": "OCR で得た認識済み文字列から候補を作る処理のテスト。読み取り自体（画像→文字）は対象外。",
       "recognizedLines": [
