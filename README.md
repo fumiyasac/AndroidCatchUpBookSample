@@ -74,7 +74,7 @@ JSON Server は既定でローカルループバックのみ待受します。�
 - [x] M2: 月別家計簿カレンダー
 - [x] M3: 月別支出グラフ + CSV/PDF 出力
 - [x] M4: ミニコラム一覧
-- [ ] M5: 覗き見防止パスコード
+- [x] M5: 覗き見防止パスコード
 - [ ] M6: レシート読み取り（日本語 OCR）
 
 各マイルストーン内では「iOS で機能を通す」→「Android で同じ機能を通す」→「共通テストデータで照合」の順にコミットを並べ、履歴を読むだけで学習順を追えるようにしています。
@@ -92,6 +92,8 @@ JSON Server は既定でローカルループバックのみ待受します。�
 | 月別支出グラフを開く | `ExpenseGraphView` → `ExpenseGraphViewModel` → `LedgerRepository.loadMonth(_:)` → `ExpenseGraphAggregator.breakdown(entries:for:)` → `Chart(SectorMark)` + 一覧 | `ExpenseGraphScreen` → `ExpenseGraphViewModel.uiState: StateFlow` → `LedgerRepository.observeMonth()` → `ExpenseGraphAggregator.breakdown(entries, period)` → `Canvas(drawArc)` + 一覧 | カテゴリ別の金額降順でドーナツと一覧が並び、構成比は小数第1位四捨五入 |
 | CSVで保存 / PDFを印刷 | `ExpenseCsvFormatter.render(entries:for:)` → `fileExporter(.commaSeparatedText)` / `ExpensePdfRenderer.render(...)` → `UIPrintInteractionController.shared.present` | `ExpenseCsvFormatter.render(entries, period)` → `ActivityResultContracts.CreateDocument("text/csv")` + `ContentResolver` / `ExpensePdfRenderer.render(snapshot)` → `PdfPrintAdapter` → `PrintManager.print` | 両OSとも UTF-8 BOM + CRLF、`expenses-2027-04.csv`。PDF は A4縦で同じ3件を同じ順序で印字 |
 | ミニコラム一覧を開く | `ColumnsListView` → `ColumnsViewModel` → `HttpColumnsRepository` (URLSession + Decodable) → `ColumnsSorter.sortedForDisplay` | `ColumnsScreen` → `ColumnsViewModel.uiState: StateFlow` → `RetrofitColumnsRepository` (Retrofit + kotlinx.serialization) → `ColumnsSorter.sortedForDisplay` | ローディング/0件/失敗/成功を区別し、失敗は『再試行』ボタンから再取得。並びは公開日降順→ID昇順 |
+| パスコード有効化（6桁×2） | TOP 歯車 → `PasscodeSettingsSheet` → `PasscodeStore.enable(pin:)` → `KeychainPasscodeStore` (kSecClassGenericPassword, AccessibleAfterFirstUnlockThisDeviceOnly) に salt+hash 保存 | TOP 歯車 → `PasscodeSettingsDialog` → `PasscodeStore.enable(pin)` → `KeystorePasscodeStore` (AES/GCM 鍵 in AndroidKeyStore) で暗号化し `filesDir/passcode.bin` に保存 | 平文PINは一度も保存・ログされず、検証値はソルト付き SHA-256 ハッシュ。両OS同じ `PasscodeHasher` を使う |
+| 起動 or バックグラウンドから復帰 | SwiftUI `scenePhase == .background` で `PasscodeGate.lockIfEnabled()`、`.inactive` で PrivacyCurtain を重ねて App スイッチャーに中身を映さない | `ProcessLifecycleOwner` の `ON_START` で `PasscodeGate.lockIfEnabled()`、`FLAG_SECURE` で Recents プレビューを隠す | ロック中は家計簿 UI を完全に覆い、6桁一致で解除。誤入力はロック維持 + エラー文言 |
 
 > **よくある疑問 — View の再評価や再コンポーズが起きても、同じ明細が二重に保存されないのはなぜか？**
 > 保存を発火するのは「保存」ボタンの `onTap` / `onClick` だけです（例：iOS `LedgerEntryFormView` の Save ボタン、Android `LedgerEntryFormScreen` の Button）。View の再描画はただの再評価であり副作用を持ちません。合計や一覧の変化は、SwiftData の `@Query` と Room の `Flow` が **DB の変更を購読** した結果の読み出しで、保存の多重発火ではありません。
