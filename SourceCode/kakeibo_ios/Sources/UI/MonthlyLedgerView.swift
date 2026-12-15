@@ -5,10 +5,12 @@ struct MonthlyLedgerView: View {
     @Binding var period: MonthPeriod
     @Environment(\.ledgerRepository) private var repository
 
+    @Environment(PasscodeGate.self) private var gate
     @State private var viewModel: MonthlyLedgerViewModel?
     @State private var showingForm = false
     @State private var editingEntry: LedgerEntry?
     @State private var pendingDelete: LedgerEntry?
+    @State private var showingPasscodeSettings = false
 
     var body: some View {
         NavigationStack {
@@ -22,6 +24,13 @@ struct MonthlyLedgerView: View {
             .background(OliveGreen.background)
             .navigationTitle("収入＆支出")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showingPasscodeSettings = true
+                    } label: {
+                        Label("設定", systemImage: "gearshape")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         editingEntry = nil
@@ -31,6 +40,9 @@ struct MonthlyLedgerView: View {
                     }
                     .disabled(viewModel == nil)
                 }
+            }
+            .sheet(isPresented: $showingPasscodeSettings) {
+                PasscodeSettingsSheet(gate: gate)
             }
             .sheet(isPresented: $showingForm) {
                 if let viewModel {
