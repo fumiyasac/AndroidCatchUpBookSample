@@ -27,6 +27,7 @@ SourceCode/kakeibo_android/local.properties
 SourceCode/kakeibo_android/captures/
 SourceCode/kakeibo_android/**/*.iml
 SourceCode/kakeibo_android/.cxx/
+SourceCode/kakeibo_android/.kotlin/
 
 # ===== Node / TypeScript =====
 SourceCode/kakeibo_backend/node_modules/

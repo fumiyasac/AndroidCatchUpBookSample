@@ -1,0 +1,83 @@
+package com.fumiyasac.minimumkakeibo.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.fumiyasac.minimumkakeibo.domain.MonthPeriod
+import java.time.LocalDate
+
+private enum class RootTab(val label: String, val icon: ImageVector) {
+    TOP("TOP", Icons.Filled.AttachMoney),
+    CALENDAR("カレンダー", Icons.Filled.CalendarMonth),
+    GRAPH("グラフ", Icons.Filled.PieChart),
+    COLUMNS("コラム", Icons.Filled.MenuBook)
+}
+
+/**
+ * タブ4画面の土台。TOP・カレンダー・グラフは選択年月を共有する（M1 では TOP のみ稼働）。
+ */
+@Composable
+fun RootScaffold() {
+    val today = remember { LocalDate.now() }
+    var period by remember { mutableStateOf(MonthPeriod(today.year, today.monthValue)) }
+    var selected by remember { mutableStateOf(RootTab.TOP) }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                RootTab.entries.forEach { tab ->
+                    NavigationBarItem(
+                        selected = selected == tab,
+                        onClick = { selected = tab },
+                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                        label = { Text(tab.label) }
+                    )
+                }
+            }
+        }
+    ) { inner ->
+        Box(modifier = Modifier.fillMaxSize().padding(inner)) {
+            when (selected) {
+                RootTab.TOP -> MonthlyLedgerScreen(
+                    period = period,
+                    onPeriodChange = { period = it }
+                )
+                RootTab.CALENDAR -> PlaceholderScreen(title = "月別家計簿カレンダー", note = "M2 で実装予定")
+                RootTab.GRAPH -> PlaceholderScreen(title = "月別支出グラフ", note = "M3 で実装予定")
+                RootTab.COLUMNS -> PlaceholderScreen(title = "ミニコラム", note = "M4 で実装予定")
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaceholderScreen(title: String, note: String) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(title)
+        Text(note)
+    }
+}

@@ -1,0 +1,284 @@
+package com.fumiyasac.minimumkakeibo.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.fumiyasac.minimumkakeibo.MinimumKakeiboApplication
+import com.fumiyasac.minimumkakeibo.data.LedgerRepository
+import com.fumiyasac.minimumkakeibo.domain.LedgerEntry
+import com.fumiyasac.minimumkakeibo.domain.LedgerKind
+import com.fumiyasac.minimumkakeibo.domain.MonthPeriod
+import com.fumiyasac.minimumkakeibo.domain.MonthlySummary
+import com.fumiyasac.minimumkakeibo.ui.theme.OliveGreen
+import java.text.NumberFormat
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MonthlyLedgerScreen(
+    period: MonthPeriod,
+    onPeriodChange: (MonthPeriod) -> Unit
+) {
+    val context = LocalContext.current
+    val repository = (context.applicationContext as MinimumKakeiboApplication).container.ledgerRepository
+
+    val viewModel: MonthlyLedgerViewModel = viewModel(
+        factory = MonthlyLedgerViewModelFactory(repository, period)
+    )
+
+    // TOP 側の月切替を他タブへも反映する。
+    val vmPeriod by viewModel.period.collectAsStateWithLifecycle()
+    LaunchedEffect(vmPeriod) { if (vmPeriod != period) onPeriodChange(vmPeriod) }
+    LaunchedEffect(period) {
+        if (period != vmPeriod) viewModel.selectMonth(period.year, period.month)
+    }
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var showingForm by remember { mutableStateOf(false) }
+    var editing: LedgerEntry? by remember { mutableStateOf(null) }
+    var pendingDelete: LedgerEntry? by remember { mutableStateOf(null) }
+
+    Scaffold(
+        containerColor = OliveGreen.Background,
+        topBar = {
+            TopAppBar(
+                title = { Text("収入＆支出") },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = OliveGreen.Primary,
+                    titleContentColor = OliveGreen.OnPrimary
+                )
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { editing = null; showingForm = true },
+                containerColor = OliveGreen.Primary,
+                contentColor = OliveGreen.OnPrimary
+            ) { Icon(Icons.Filled.Add, contentDescription = "追加") }
+        }
+    ) { inner ->
+        Box(modifier = Modifier.fillMaxSize().padding(inner)) {
+            when (val state = uiState) {
+                MonthlyLedgerUiState.Loading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator() }
+
+                is MonthlyLedgerUiState.Failed -> Column(
+                    modifier = Modifier.fillMaxSize().padding(16.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("読み込みに失敗しました")
+                    Text(state.message, style = MaterialTheme.typography.bodySmall)
+                }
+
+                is MonthlyLedgerUiState.Loaded -> LoadedContent(
+                    summary = state.summary,
+                    onPrev = { viewModel.moveToPreviousMonth() },
+                    onNext = { viewModel.moveToNextMonth() },
+                    onEdit = { editing = it; showingForm = true },
+                    onRequestDelete = { pendingDelete = it }
+                )
+            }
+        }
+    }
+
+    if (showingForm) {
+        LedgerEntryFormDialog(
+            initialDate = vmPeriod.startInclusive,
+            editing = editing,
+            onDismiss = { showingForm = false },
+            onSave = { viewModel.save(it); showingForm = false }
+        )
+    }
+
+    val toDelete = pendingDelete
+    if (toDelete != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("この明細を削除しますか？") },
+            text = { Text("${toDelete.date}・${toDelete.category?.label ?: ""}・${formatYen(toDelete.amount)}") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.delete(toDelete.id); pendingDelete = null
+                }) { Text("削除") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("キャンセル") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun LoadedContent(
+    summary: MonthlySummary,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onEdit: (LedgerEntry) -> Unit,
+    onRequestDelete: (LedgerEntry) -> Unit
+) {
+    LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        item { MonthSwitcher(summary.year, summary.month, onPrev, onNext) }
+        item { SummaryCard(summary) }
+        item {
+            Text(
+                text = "明細 (${summary.entryCount}件)",
+                modifier = Modifier.padding(vertical = 8.dp),
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+        if (summary.entries.isEmpty()) {
+            item {
+                Text(
+                    "この月の明細はまだありません。右下の『＋』から追加してください。",
+                    modifier = Modifier.padding(vertical = 16.dp),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        } else {
+            items(items = summary.entries, key = { it.id }) { entry ->
+                EntryRow(entry = entry, onClick = { onEdit(entry) }, onLongClick = { onRequestDelete(entry) })
+                HorizontalDivider()
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthSwitcher(year: Int, month: Int, onPrev: () -> Unit, onNext: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onPrev) { Icon(Icons.Filled.ChevronLeft, "前月") }
+        Spacer(modifier = Modifier.weight(1f))
+        Text(
+            text = "%d年 %d月".format(year, month),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        IconButton(onClick = onNext) { Icon(Icons.Filled.ChevronRight, "翌月") }
+    }
+}
+
+@Composable
+private fun SummaryCard(summary: MonthlySummary) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White)
+            .padding(16.dp)
+    ) {
+        SummaryRow("収入合計", summary.incomeTotal, sign = "+", color = OliveGreen.Income)
+        SummaryRow("支出合計", summary.expenseTotal, sign = "−", color = OliveGreen.Expense)
+        SummaryRow(
+            label = "差額",
+            amount = kotlin.math.abs(summary.difference),
+            sign = if (summary.difference < 0) "−" else "+",
+            color = if (summary.difference < 0) OliveGreen.Expense else OliveGreen.Income,
+            bold = true
+        )
+    }
+}
+
+@Composable
+private fun SummaryRow(label: String, amount: Long, sign: String, color: Color, bold: Boolean = false) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Spacer(modifier = Modifier.weight(1f))
+        Text(
+            text = "$sign${formatYen(amount)}",
+            color = color,
+            fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal
+        )
+    }
+}
+
+@Composable
+private fun EntryRow(entry: LedgerEntry, onClick: () -> Unit, onLongClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(entry.date.toString(), style = MaterialTheme.typography.bodySmall)
+            Text("${entry.category?.label ?: "―"} (${entry.kind.label})")
+            if (entry.memo.isNotEmpty()) {
+                Text(entry.memo, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Text(
+            text = "${if (entry.kind == LedgerKind.INCOME) "+" else "−"}${formatYen(entry.amount)}",
+            color = if (entry.kind == LedgerKind.INCOME) OliveGreen.Income else OliveGreen.Expense
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        TextButton(onClick = onLongClick) { Text("削除") }
+    }
+}
+
+internal fun formatYen(amount: Long): String =
+    NumberFormat.getNumberInstance(Locale.JAPAN).format(amount) + "円"
+
+/** 画面で生成する ViewModel 用のファクトリ。 */
+class MonthlyLedgerViewModelFactory(
+    private val repository: LedgerRepository,
+    private val initialPeriod: MonthPeriod
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+        MonthlyLedgerViewModel(repository, initialPeriod) as T
+}
