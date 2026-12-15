@@ -72,7 +72,7 @@ JSON Server は既定でローカルループバックのみ待受します。�
 
 - [x] M1: 基盤（3プロジェクト雛形 + 共通テストデータ）+ 収入・支出 TOP 画面
 - [x] M2: 月別家計簿カレンダー
-- [ ] M3: 月別支出グラフ + CSV/PDF 出力
+- [x] M3: 月別支出グラフ + CSV/PDF 出力
 - [ ] M4: ミニコラム一覧
 - [ ] M5: 覗き見防止パスコード
 - [ ] M6: レシート読み取り（日本語 OCR）
@@ -89,6 +89,8 @@ JSON Server は既定でローカルループバックのみ待受します。�
 | 明細を追加して保存 | `LedgerEntryFormView.save()` → `LedgerRepository.upsert(_:)` → `modelContext.insert` → `@Query` 購読で ViewModel が再評価 | `LedgerEntryFormScreen` → `LedgerEntryFormViewModel.save()` → `LedgerRepository.upsert()` → Room Flow 更新 → `StateFlow` へ反映 | TOP の合計と明細一覧が更新される |
 | カレンダーを開く | `CalendarView` → `CalendarViewModel` → `LedgerRepository.loadMonth(_:)` → `CalendarAggregator.byDay(entries:for:)` | `CalendarScreen` → `CalendarViewModel.uiState: StateFlow` → `LedgerRepository.observeMonth()` → `CalendarAggregator.byDay(entries,period)` | 月内で明細のある日だけが日付昇順で並び、各マスに収入 `+` と支出 `−` の合計が出る |
 | 4月3日のマスをタップ→「追加」 | `CalendarView` が `selectedDate = YearMonthDay(2027,4,3)` → `DayLedgerSheet.onAdd` → `LedgerEntryFormView(initialDate: selectedDate, editing: nil)` | `CalendarScreen` が `selectedDate` を更新 → `DayLedgerSheet(onAdd)` → `LedgerEntryFormDialog(initialDate = selectedDate, editing = null)` | フォームの取引日が 2027-04-03 で埋まる。保存すると TOP とグラフにも反映 |
+| 月別支出グラフを開く | `ExpenseGraphView` → `ExpenseGraphViewModel` → `LedgerRepository.loadMonth(_:)` → `ExpenseGraphAggregator.breakdown(entries:for:)` → `Chart(SectorMark)` + 一覧 | `ExpenseGraphScreen` → `ExpenseGraphViewModel.uiState: StateFlow` → `LedgerRepository.observeMonth()` → `ExpenseGraphAggregator.breakdown(entries, period)` → `Canvas(drawArc)` + 一覧 | カテゴリ別の金額降順でドーナツと一覧が並び、構成比は小数第1位四捨五入 |
+| CSVで保存 / PDFを印刷 | `ExpenseCsvFormatter.render(entries:for:)` → `fileExporter(.commaSeparatedText)` / `ExpensePdfRenderer.render(...)` → `UIPrintInteractionController.shared.present` | `ExpenseCsvFormatter.render(entries, period)` → `ActivityResultContracts.CreateDocument("text/csv")` + `ContentResolver` / `ExpensePdfRenderer.render(snapshot)` → `PdfPrintAdapter` → `PrintManager.print` | 両OSとも UTF-8 BOM + CRLF、`expenses-2027-04.csv`。PDF は A4縦で同じ3件を同じ順序で印字 |
 
 > **よくある疑問 — View の再評価や再コンポーズが起きても、同じ明細が二重に保存されないのはなぜか？**
 > 保存を発火するのは「保存」ボタンの `onTap` / `onClick` だけです（例：iOS `LedgerEntryFormView` の Save ボタン、Android `LedgerEntryFormScreen` の Button）。View の再描画はただの再評価であり副作用を持ちません。合計や一覧の変化は、SwiftData の `@Query` と Room の `Flow` が **DB の変更を購読** した結果の読み出しで、保存の多重発火ではありません。
