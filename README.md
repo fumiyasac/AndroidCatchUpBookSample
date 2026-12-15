@@ -75,7 +75,7 @@ JSON Server は既定でローカルループバックのみ待受します。�
 - [x] M3: 月別支出グラフ + CSV/PDF 出力
 - [x] M4: ミニコラム一覧
 - [x] M5: 覗き見防止パスコード
-- [ ] M6: レシート読み取り（日本語 OCR）
+- [x] M6: レシート読み取り（日本語 OCR）
 
 各マイルストーン内では「iOS で機能を通す」→「Android で同じ機能を通す」→「共通テストデータで照合」の順にコミットを並べ、履歴を読むだけで学習順を追えるようにしています。
 
@@ -94,6 +94,7 @@ JSON Server は既定でローカルループバックのみ待受します。�
 | ミニコラム一覧を開く | `ColumnsListView` → `ColumnsViewModel` → `HttpColumnsRepository` (URLSession + Decodable) → `ColumnsSorter.sortedForDisplay` | `ColumnsScreen` → `ColumnsViewModel.uiState: StateFlow` → `RetrofitColumnsRepository` (Retrofit + kotlinx.serialization) → `ColumnsSorter.sortedForDisplay` | ローディング/0件/失敗/成功を区別し、失敗は『再試行』ボタンから再取得。並びは公開日降順→ID昇順 |
 | パスコード有効化（6桁×2） | TOP 歯車 → `PasscodeSettingsSheet` → `PasscodeStore.enable(pin:)` → `KeychainPasscodeStore` (kSecClassGenericPassword, AccessibleAfterFirstUnlockThisDeviceOnly) に salt+hash 保存 | TOP 歯車 → `PasscodeSettingsDialog` → `PasscodeStore.enable(pin)` → `KeystorePasscodeStore` (AES/GCM 鍵 in AndroidKeyStore) で暗号化し `filesDir/passcode.bin` に保存 | 平文PINは一度も保存・ログされず、検証値はソルト付き SHA-256 ハッシュ。両OS同じ `PasscodeHasher` を使う |
 | 起動 or バックグラウンドから復帰 | SwiftUI `scenePhase == .background` で `PasscodeGate.lockIfEnabled()`、`.inactive` で PrivacyCurtain を重ねて App スイッチャーに中身を映さない | `ProcessLifecycleOwner` の `ON_START` で `PasscodeGate.lockIfEnabled()`、`FLAG_SECURE` で Recents プレビューを隠す | ロック中は家計簿 UI を完全に覆い、6桁一致で解除。誤入力はロック維持 + エラー文言 |
+| 支出フォームでレシートを読む | `LedgerEntryFormView` の『レシート画像を選ぶ』→ `PhotosPicker` → `VisionReceiptOcr.recognizeLines(in:)` → `ReceiptCandidateExtractor.extract(from:)` → 候補カード | `LedgerEntryFormDialog` の『レシート画像を選ぶ』→ `ActivityResultContracts.PickVisualMedia` → `MlKitReceiptOcr.recognizeLines(context, uri)`（on-device JA モデル）→ `ReceiptCandidateExtractor.extract(lines)` | 日付・税込合計・店名の候補が1行ごとに出て、個別に『適用』/『メモに』で反映。本人が『保存』を押すまで明細は作らず、キャンセルや失敗では入力中の値を保つ。画像は端末外へ出ない |
 
 > **よくある疑問 — View の再評価や再コンポーズが起きても、同じ明細が二重に保存されないのはなぜか？**
 > 保存を発火するのは「保存」ボタンの `onTap` / `onClick` だけです（例：iOS `LedgerEntryFormView` の Save ボタン、Android `LedgerEntryFormScreen` の Button）。View の再描画はただの再評価であり副作用を持ちません。合計や一覧の変化は、SwiftData の `@Query` と Room の `Flow` が **DB の変更を購読** した結果の読み出しで、保存の多重発火ではありません。
