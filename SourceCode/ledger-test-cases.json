@@ -40,6 +40,16 @@
       "expenseTotal": 2000,
       "entryIdsInDisplayOrder": ["E03", "E04"]
     },
+    "aprilCalendar": {
+      "$comment": "カレンダー画面の日別小計。明細がある日のみ掲載。日付昇順。各日の entryIdsInDisplayOrder は日付昇順→ID昇順で、TOP の一覧と同じ並び規則。",
+      "year": 2027,
+      "month": 4,
+      "daySummaries": [
+        { "date": "2027-04-01", "incomeTotal": 200000, "expenseTotal":    0, "entryIdsInDisplayOrder": ["E02"] },
+        { "date": "2027-04-03", "incomeTotal":      0, "expenseTotal": 2000, "entryIdsInDisplayOrder": ["E03", "E04"] },
+        { "date": "2027-04-30", "incomeTotal":      0, "expenseTotal": 3000, "entryIdsInDisplayOrder": ["E05"] }
+      ]
+    },
     "aprilCategoryExpense": {
       "$comment": "グラフ用。金額降順→同額ならカテゴリID昇順。割合は小数第1位四捨五入。",
       "denominator": 5000,
