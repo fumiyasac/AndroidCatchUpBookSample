@@ -66,7 +66,10 @@ fun RootScaffold() {
                     period = period,
                     onPeriodChange = { period = it }
                 )
-                RootTab.GRAPH -> PlaceholderScreen(title = "月別支出グラフ", note = "M3 で実装予定")
+                RootTab.GRAPH -> ExpenseGraphScreen(
+                    period = period,
+                    onPeriodChange = { period = it }
+                )
                 RootTab.COLUMNS -> PlaceholderScreen(title = "ミニコラム", note = "M4 で実装予定")
             }
         }
