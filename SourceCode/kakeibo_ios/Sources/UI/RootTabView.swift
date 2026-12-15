@@ -26,7 +26,7 @@ struct RootTabView: View {
                     Label("グラフ", systemImage: "chart.pie")
                 }
 
-            PlaceholderView(title: "ミニコラム", note: "M4 で実装予定")
+            ColumnsListView()
                 .tabItem {
                     Label("コラム", systemImage: "newspaper")
                 }

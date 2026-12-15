@@ -35,7 +35,11 @@ enum TestCaseLoader {
         let editTransportTo600: EditExpectation
         let deleteTransport: DeleteExpectation
         let monthBoundary: MonthBoundaryExpectation
+        let columnsOrder: ColumnsOrderExpectation
         let ocrReceiptParse: OcrExpectation
+    }
+    struct ColumnsOrderExpectation: Decodable {
+        let expectedIdsInDisplayOrder: [String]
     }
     struct CalendarExpectation: Decodable {
         let year: Int
