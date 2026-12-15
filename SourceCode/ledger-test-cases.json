@@ -1,0 +1,120 @@
+{
+  "$comment": "両OSの単体テストが読み込む共通の入力と期待値。カテゴリIDと金額の型（64bit整数）、日付表記（ISO-8601 年月日）は iOS/Android で共通。",
+  "schemaVersion": 1,
+  "currency": "JPY",
+  "categories": {
+    "income": [
+      { "id": 1, "label": "給与",       "colorHex": "#2E7D32" },
+      { "id": 2, "label": "その他収入", "colorHex": "#66BB6A" }
+    ],
+    "expense": [
+      { "id": 11, "label": "食費",       "colorHex": "#1B5E20" },
+      { "id": 12, "label": "交通費",     "colorHex": "#558B2F" },
+      { "id": 13, "label": "日用品",     "colorHex": "#9E9D24" },
+      { "id": 14, "label": "住居費",     "colorHex": "#827717" },
+      { "id": 15, "label": "その他支出", "colorHex": "#4E342E" }
+    ]
+  },
+  "seedEntries": [
+    { "id": "E01", "date": "2027-03-31", "kind": "expense", "categoryId": 13, "amount":    900, "memo": "前月分" },
+    { "id": "E02", "date": "2027-04-01", "kind": "income",  "categoryId":  1, "amount": 200000, "memo": "4月分" },
+    { "id": "E03", "date": "2027-04-03", "kind": "expense", "categoryId": 11, "amount":   1200, "memo": "八百屋" },
+    { "id": "E04", "date": "2027-04-03", "kind": "expense", "categoryId": 12, "amount":    800, "memo": "往復" },
+    { "id": "E05", "date": "2027-04-30", "kind": "expense", "categoryId": 11, "amount":   3000, "memo": "月末の買い物" },
+    { "id": "E06", "date": "2027-05-01", "kind": "expense", "categoryId": 11, "amount":    600, "memo": "翌月分" }
+  ],
+  "cases": {
+    "aprilMonthlySummary": {
+      "$comment": "TOP の明細一覧は収入・支出の両方を表示する。4月分は収入1件（E02）＋支出3件（E03/E04/E05）。並びは日付昇順→明細ID昇順。",
+      "year": 2027,
+      "month": 4,
+      "incomeTotal": 200000,
+      "expenseTotal": 5000,
+      "difference": 195000,
+      "entryCount": 4,
+      "entryIdsInDisplayOrder": ["E02", "E03", "E04", "E05"]
+    },
+    "aprilDay3": {
+      "date": "2027-04-03",
+      "incomeTotal": 0,
+      "expenseTotal": 2000,
+      "entryIdsInDisplayOrder": ["E03", "E04"]
+    },
+    "aprilCategoryExpense": {
+      "$comment": "グラフ用。金額降順→同額ならカテゴリID昇順。割合は小数第1位四捨五入。",
+      "denominator": 5000,
+      "items": [
+        { "categoryId": 11, "label": "食費",   "amount": 4200, "ratio": 84.0 },
+        { "categoryId": 12, "label": "交通費", "amount":  800, "ratio": 16.0 }
+      ]
+    },
+    "aprilCsv": {
+      "$comment": "UTF-8 BOM 付き、CRLF、ヘッダ無し、列は 日付,カテゴリ,金額,メモ。日付昇順→明細ID昇順。",
+      "filename": "expenses-2027-04.csv",
+      "encoding": "utf-8-bom",
+      "lineEnding": "CRLF",
+      "rows": [
+        { "date": "2027-04-03", "category": "食費",   "amount": 1200, "memo": "八百屋" },
+        { "date": "2027-04-03", "category": "交通費", "amount":  800, "memo": "往復" },
+        { "date": "2027-04-30", "category": "食費",   "amount": 3000, "memo": "月末の買い物" }
+      ]
+    },
+    "csvEscapeCases": {
+      "$comment": "CSV のエスケープ検証用（メモ単体の入力と期待される出力セル）",
+      "samples": [
+        { "memo": "八百屋",            "expectedCell": "八百屋" },
+        { "memo": "カンマ,を含む",     "expectedCell": "\"カンマ,を含む\"" },
+        { "memo": "\"引用\"を含む",     "expectedCell": "\"\"\"引用\"\"を含む\"" },
+        { "memo": "改行\nを含む",       "expectedCell": "\"改行\nを含む\"" }
+      ]
+    },
+    "editTransportTo600": {
+      "$comment": "E04 の 800 → 600 に編集後の集計",
+      "aprilExpenseTotal": 4800,
+      "aprilDifference": 195200,
+      "day3ExpenseTotal": 1800
+    },
+    "deleteTransport": {
+      "$comment": "上記編集後にさらに E04 を削除した場合の集計",
+      "aprilExpenseTotal": 4200,
+      "day3ExpenseTotal": 1200
+    },
+    "amountValidation": {
+      "$comment": "入力バリデーション: 正の整数（1 以上、9,999,999,999 以下）のみ受理",
+      "invalidInputs": ["", "0", "-100", "1.5", "１２００", "abc", "10000000000"],
+      "validInputs":   ["1", "100", "1200", "9999999999"]
+    },
+    "monthBoundary": {
+      "$comment": "月範囲はその月の 1 日 00:00 以上、翌月 1 日 00:00 未満。タイムゾーンを変えても取引日の属する月は動かない。",
+      "year": 2027,
+      "month": 4,
+      "rangeStartInclusive": "2027-04-01",
+      "rangeEndExclusive":   "2027-05-01",
+      "includedEntryIds": ["E02", "E03", "E04", "E05"],
+      "excludedEntryIds": ["E01", "E06"]
+    },
+    "emptyMonth": {
+      "year": 2027,
+      "month": 2,
+      "incomeTotal": 0,
+      "expenseTotal": 0,
+      "difference": 0,
+      "entryIdsInDisplayOrder": []
+    },
+    "ocrReceiptParse": {
+      "$comment": "OCR で得た認識済み文字列から候補を作る処理のテスト。読み取り自体（画像→文字）は対象外。",
+      "recognizedLines": [
+        "みどり商店",
+        "2027年4月3日",
+        "小計 1,091円",
+        "税込合計 1,200円",
+        "お預り 2,000円",
+        "お釣り 800円"
+      ],
+      "expectedShopName": "みどり商店",
+      "expectedDate": "2027-04-03",
+      "expectedAmount": 1200,
+      "excludedKeywords": ["お預り", "お釣り", "小計"]
+    }
+  }
+}
