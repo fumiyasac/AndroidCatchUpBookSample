@@ -114,10 +114,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Select Xcode 15 (latest 15.x on runner)
+      - name: Select the latest Xcode available on the runner
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "15.4"
+          # 2026 時点の macos-latest ランナーには Xcode 26.x のみ入っている。
+          # ローカルは Xcode 27.2 だが、CI では利用可能な中で最新の 26.x を選ぶ。
+          xcode-version: latest-stable
 
       - name: Show Xcode version
         run: xcodebuild -version
