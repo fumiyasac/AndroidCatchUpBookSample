@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.domain
+package com.fumiyasac.minimumkakeibo.domain.passcode
 
 import java.security.MessageDigest
 import java.security.SecureRandom

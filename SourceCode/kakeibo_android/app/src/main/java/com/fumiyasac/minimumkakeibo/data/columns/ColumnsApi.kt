@@ -1,6 +1,6 @@
-package com.fumiyasac.minimumkakeibo.data
+package com.fumiyasac.minimumkakeibo.data.columns
 
-import com.fumiyasac.minimumkakeibo.domain.SavingColumn
+import com.fumiyasac.minimumkakeibo.domain.columns.SavingColumn
 import retrofit2.http.GET
 import retrofit2.http.Path
 

@@ -1,6 +1,6 @@
-package com.fumiyasac.minimumkakeibo.data
+package com.fumiyasac.minimumkakeibo.data.columns
 
-import com.fumiyasac.minimumkakeibo.domain.SavingColumn
+import com.fumiyasac.minimumkakeibo.domain.columns.SavingColumn
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient

@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.domain
+package com.fumiyasac.minimumkakeibo.domain.columns
 
 import kotlinx.serialization.Serializable
 

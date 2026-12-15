@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.data
+package com.fumiyasac.minimumkakeibo.data.ledger
 
 import android.content.Context
 import androidx.room.Database

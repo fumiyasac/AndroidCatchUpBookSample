@@ -1,4 +1,6 @@
-package com.fumiyasac.minimumkakeibo.ui
+package com.fumiyasac.minimumkakeibo.ui.ledger
+
+import com.fumiyasac.minimumkakeibo.shared.util.formatYen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,14 +52,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fumiyasac.minimumkakeibo.MinimumKakeiboApplication
-import com.fumiyasac.minimumkakeibo.data.LedgerRepository
-import com.fumiyasac.minimumkakeibo.domain.LedgerEntry
-import com.fumiyasac.minimumkakeibo.domain.LedgerKind
-import com.fumiyasac.minimumkakeibo.domain.MonthPeriod
-import com.fumiyasac.minimumkakeibo.domain.MonthlySummary
+import com.fumiyasac.minimumkakeibo.data.ledger.LedgerRepository
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerEntry
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerKind
+import com.fumiyasac.minimumkakeibo.domain.ledger.MonthPeriod
+import com.fumiyasac.minimumkakeibo.domain.ledger.MonthlySummary
 import com.fumiyasac.minimumkakeibo.ui.theme.OliveGreen
-import java.text.NumberFormat
-import java.util.Locale
+import com.fumiyasac.minimumkakeibo.ui.passcode.PasscodeSettingsDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -290,8 +291,6 @@ private fun EntryRow(entry: LedgerEntry, onClick: () -> Unit, onLongClick: () ->
     }
 }
 
-internal fun formatYen(amount: Long): String =
-    NumberFormat.getNumberInstance(Locale.JAPAN).format(amount) + "円"
 
 /** 画面で生成する ViewModel 用のファクトリ。 */
 class MonthlyLedgerViewModelFactory(

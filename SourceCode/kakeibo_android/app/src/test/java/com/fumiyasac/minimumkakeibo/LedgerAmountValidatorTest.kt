@@ -1,6 +1,6 @@
 package com.fumiyasac.minimumkakeibo
 
-import com.fumiyasac.minimumkakeibo.domain.LedgerAmountValidator
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerAmountValidator
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test

@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.domain
+package com.fumiyasac.minimumkakeibo.domain.ledger
 
 /** 1日分の集計。カレンダーのマス表示と日別明細シートの両方で使う。 */
 data class DayLedger(

@@ -1,13 +1,13 @@
-package com.fumiyasac.minimumkakeibo.ui
+package com.fumiyasac.minimumkakeibo.ui.graph
 
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import com.fumiyasac.minimumkakeibo.domain.ExpenseBreakdown
-import com.fumiyasac.minimumkakeibo.domain.LedgerCategories
-import com.fumiyasac.minimumkakeibo.domain.LedgerEntry
+import com.fumiyasac.minimumkakeibo.domain.graph.ExpenseBreakdown
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerCategories
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerEntry
 import java.text.NumberFormat
 import java.util.Locale
 

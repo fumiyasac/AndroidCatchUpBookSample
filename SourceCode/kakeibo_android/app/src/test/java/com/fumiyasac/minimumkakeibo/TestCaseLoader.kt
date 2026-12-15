@@ -1,8 +1,8 @@
 package com.fumiyasac.minimumkakeibo
 
-import com.fumiyasac.minimumkakeibo.domain.LedgerEntry
-import com.fumiyasac.minimumkakeibo.domain.LedgerKind
-import com.fumiyasac.minimumkakeibo.domain.YearMonthDay
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerEntry
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerKind
+import com.fumiyasac.minimumkakeibo.domain.ledger.YearMonthDay
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File

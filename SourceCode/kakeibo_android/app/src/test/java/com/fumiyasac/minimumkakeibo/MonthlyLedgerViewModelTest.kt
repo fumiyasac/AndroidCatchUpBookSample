@@ -1,11 +1,11 @@
 package com.fumiyasac.minimumkakeibo
 
 import app.cash.turbine.test
-import com.fumiyasac.minimumkakeibo.data.InMemoryLedgerRepository
-import com.fumiyasac.minimumkakeibo.domain.LedgerEntry
-import com.fumiyasac.minimumkakeibo.domain.MonthPeriod
-import com.fumiyasac.minimumkakeibo.ui.MonthlyLedgerUiState
-import com.fumiyasac.minimumkakeibo.ui.MonthlyLedgerViewModel
+import com.fumiyasac.minimumkakeibo.data.ledger.InMemoryLedgerRepository
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerEntry
+import com.fumiyasac.minimumkakeibo.domain.ledger.MonthPeriod
+import com.fumiyasac.minimumkakeibo.ui.ledger.MonthlyLedgerUiState
+import com.fumiyasac.minimumkakeibo.ui.ledger.MonthlyLedgerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

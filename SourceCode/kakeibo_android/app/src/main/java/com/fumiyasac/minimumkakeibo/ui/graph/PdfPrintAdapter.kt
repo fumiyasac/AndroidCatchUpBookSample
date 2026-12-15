@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.ui
+package com.fumiyasac.minimumkakeibo.ui.graph
 
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor

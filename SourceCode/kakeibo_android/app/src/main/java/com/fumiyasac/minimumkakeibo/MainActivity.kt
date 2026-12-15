@@ -14,9 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
-import com.fumiyasac.minimumkakeibo.ui.PasscodeGate
-import com.fumiyasac.minimumkakeibo.ui.PasscodeLockScreen
-import com.fumiyasac.minimumkakeibo.ui.RootScaffold
+import com.fumiyasac.minimumkakeibo.ui.passcode.PasscodeGate
+import com.fumiyasac.minimumkakeibo.ui.passcode.PasscodeLockScreen
+import com.fumiyasac.minimumkakeibo.ui.root.RootScaffold
 import com.fumiyasac.minimumkakeibo.ui.theme.MinimumKakeiboTheme
 
 class MainActivity : ComponentActivity() {

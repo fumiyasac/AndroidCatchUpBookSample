@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.domain
+package com.fumiyasac.minimumkakeibo.domain.passcode
 
 /** Keystore 保護下に保存する検証情報。PIN 平文は含めない。 */
 data class PasscodeVerifier(val salt: String, val hash: String) {

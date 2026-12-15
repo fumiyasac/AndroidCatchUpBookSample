@@ -1,12 +1,12 @@
 package com.fumiyasac.minimumkakeibo
 
 import app.cash.turbine.test
-import com.fumiyasac.minimumkakeibo.data.InMemoryLedgerRepository
-import com.fumiyasac.minimumkakeibo.domain.MonthPeriod
-import com.fumiyasac.minimumkakeibo.domain.YearMonthDay
-import com.fumiyasac.minimumkakeibo.ui.CalendarGrid
-import com.fumiyasac.minimumkakeibo.ui.CalendarUiState
-import com.fumiyasac.minimumkakeibo.ui.CalendarViewModel
+import com.fumiyasac.minimumkakeibo.data.ledger.InMemoryLedgerRepository
+import com.fumiyasac.minimumkakeibo.domain.ledger.MonthPeriod
+import com.fumiyasac.minimumkakeibo.domain.ledger.YearMonthDay
+import com.fumiyasac.minimumkakeibo.ui.calendar.CalendarGrid
+import com.fumiyasac.minimumkakeibo.ui.calendar.CalendarUiState
+import com.fumiyasac.minimumkakeibo.ui.calendar.CalendarViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

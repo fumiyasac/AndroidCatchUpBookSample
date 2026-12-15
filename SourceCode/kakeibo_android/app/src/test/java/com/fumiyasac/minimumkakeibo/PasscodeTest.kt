@@ -1,10 +1,10 @@
 package com.fumiyasac.minimumkakeibo
 
-import com.fumiyasac.minimumkakeibo.domain.InMemoryPasscodeStore
-import com.fumiyasac.minimumkakeibo.domain.PasscodeHasher
-import com.fumiyasac.minimumkakeibo.domain.PasscodeInputValidator
-import com.fumiyasac.minimumkakeibo.domain.PasscodeStoreException
-import com.fumiyasac.minimumkakeibo.ui.PasscodeGate
+import com.fumiyasac.minimumkakeibo.domain.passcode.InMemoryPasscodeStore
+import com.fumiyasac.minimumkakeibo.domain.passcode.PasscodeHasher
+import com.fumiyasac.minimumkakeibo.domain.passcode.PasscodeInputValidator
+import com.fumiyasac.minimumkakeibo.domain.passcode.PasscodeStoreException
+import com.fumiyasac.minimumkakeibo.ui.passcode.PasscodeGate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals

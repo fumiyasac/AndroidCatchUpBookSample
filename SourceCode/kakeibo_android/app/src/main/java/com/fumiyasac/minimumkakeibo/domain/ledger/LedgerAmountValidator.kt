@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.domain
+package com.fumiyasac.minimumkakeibo.domain.ledger
 
 /**
  * 金額入力のバリデーション。半角数字・1以上・9,999,999,999 以下の整数のみ受理。

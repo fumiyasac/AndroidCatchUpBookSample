@@ -1,12 +1,11 @@
-package com.fumiyasac.minimumkakeibo.data
+package com.fumiyasac.minimumkakeibo.data.ledger
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.fumiyasac.minimumkakeibo.domain.LedgerEntry
-import com.fumiyasac.minimumkakeibo.domain.LedgerKind
-import com.fumiyasac.minimumkakeibo.domain.YearMonthDay
-
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerEntry
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerKind
+import com.fumiyasac.minimumkakeibo.domain.ledger.YearMonthDay
 /**
  * Room の永続化 Entity。この型はデータ層に閉じ、View/ViewModel には LedgerEntry（ドメイン）に変換してから渡す。
  */

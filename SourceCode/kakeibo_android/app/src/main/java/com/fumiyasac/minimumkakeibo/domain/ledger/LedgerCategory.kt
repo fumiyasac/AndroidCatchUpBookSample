@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.domain
+package com.fumiyasac.minimumkakeibo.domain.ledger
 
 /** 収支区分。表示でも符号でも区別する。 */
 enum class LedgerKind(val label: String, val sign: Int) {

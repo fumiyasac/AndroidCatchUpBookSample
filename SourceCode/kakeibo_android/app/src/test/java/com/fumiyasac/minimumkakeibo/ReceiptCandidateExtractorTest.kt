@@ -1,7 +1,7 @@
 package com.fumiyasac.minimumkakeibo
 
-import com.fumiyasac.minimumkakeibo.domain.ReceiptCandidateExtractor
-import com.fumiyasac.minimumkakeibo.domain.YearMonthDay
+import com.fumiyasac.minimumkakeibo.domain.receipt.ReceiptCandidateExtractor
+import com.fumiyasac.minimumkakeibo.domain.ledger.YearMonthDay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

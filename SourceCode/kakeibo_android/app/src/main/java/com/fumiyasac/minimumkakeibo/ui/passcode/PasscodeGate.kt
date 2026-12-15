@@ -1,7 +1,7 @@
-package com.fumiyasac.minimumkakeibo.ui
+package com.fumiyasac.minimumkakeibo.ui.passcode
 
-import com.fumiyasac.minimumkakeibo.domain.PasscodeInputValidator
-import com.fumiyasac.minimumkakeibo.domain.PasscodeStore
+import com.fumiyasac.minimumkakeibo.domain.passcode.PasscodeInputValidator
+import com.fumiyasac.minimumkakeibo.domain.passcode.PasscodeStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

@@ -1,13 +1,13 @@
-package com.fumiyasac.minimumkakeibo.ui
+package com.fumiyasac.minimumkakeibo.ui.calendar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.fumiyasac.minimumkakeibo.data.LedgerRepository
-import com.fumiyasac.minimumkakeibo.domain.CalendarAggregator
-import com.fumiyasac.minimumkakeibo.domain.DayLedger
-import com.fumiyasac.minimumkakeibo.domain.LedgerEntry
-import com.fumiyasac.minimumkakeibo.domain.MonthPeriod
-import com.fumiyasac.minimumkakeibo.domain.YearMonthDay
+import com.fumiyasac.minimumkakeibo.data.ledger.LedgerRepository
+import com.fumiyasac.minimumkakeibo.domain.ledger.CalendarAggregator
+import com.fumiyasac.minimumkakeibo.domain.ledger.DayLedger
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerEntry
+import com.fumiyasac.minimumkakeibo.domain.ledger.MonthPeriod
+import com.fumiyasac.minimumkakeibo.domain.ledger.YearMonthDay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

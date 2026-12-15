@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.ui
+package com.fumiyasac.minimumkakeibo.ui.columns
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,8 +38,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fumiyasac.minimumkakeibo.MinimumKakeiboApplication
-import com.fumiyasac.minimumkakeibo.data.ColumnsRepository
-import com.fumiyasac.minimumkakeibo.domain.SavingColumn
+import com.fumiyasac.minimumkakeibo.data.columns.ColumnsRepository
+import com.fumiyasac.minimumkakeibo.domain.columns.SavingColumn
 import com.fumiyasac.minimumkakeibo.ui.theme.OliveGreen
 
 @OptIn(ExperimentalMaterial3Api::class)

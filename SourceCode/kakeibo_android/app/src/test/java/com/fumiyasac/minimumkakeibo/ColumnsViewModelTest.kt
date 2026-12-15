@@ -1,10 +1,10 @@
 package com.fumiyasac.minimumkakeibo
 
 import app.cash.turbine.test
-import com.fumiyasac.minimumkakeibo.data.ColumnsRepository
-import com.fumiyasac.minimumkakeibo.domain.SavingColumn
-import com.fumiyasac.minimumkakeibo.ui.ColumnsUiState
-import com.fumiyasac.minimumkakeibo.ui.ColumnsViewModel
+import com.fumiyasac.minimumkakeibo.data.columns.ColumnsRepository
+import com.fumiyasac.minimumkakeibo.domain.columns.SavingColumn
+import com.fumiyasac.minimumkakeibo.ui.columns.ColumnsUiState
+import com.fumiyasac.minimumkakeibo.ui.columns.ColumnsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

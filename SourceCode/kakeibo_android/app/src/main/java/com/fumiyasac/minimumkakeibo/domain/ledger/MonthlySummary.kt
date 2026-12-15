@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.domain
+package com.fumiyasac.minimumkakeibo.domain.ledger
 
 /** 月別の集計結果。TOP画面の収入合計・支出合計・差額に対応する。 */
 data class MonthlySummary(

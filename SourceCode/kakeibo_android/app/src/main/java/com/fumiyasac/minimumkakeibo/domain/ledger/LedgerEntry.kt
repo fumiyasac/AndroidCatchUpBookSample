@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.domain
+package com.fumiyasac.minimumkakeibo.domain.ledger
 
 /**
  * View / ViewModel 層が扱うドメイン Entity（値型）。

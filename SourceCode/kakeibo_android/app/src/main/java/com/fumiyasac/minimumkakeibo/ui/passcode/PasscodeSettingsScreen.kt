@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.ui
+package com.fumiyasac.minimumkakeibo.ui.passcode
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,9 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.fumiyasac.minimumkakeibo.domain.PasscodeInputValidator
-import com.fumiyasac.minimumkakeibo.domain.PasscodeStore
-import com.fumiyasac.minimumkakeibo.domain.PasscodeStoreException
+import com.fumiyasac.minimumkakeibo.domain.passcode.PasscodeInputValidator
+import com.fumiyasac.minimumkakeibo.domain.passcode.PasscodeStore
+import com.fumiyasac.minimumkakeibo.domain.passcode.PasscodeStoreException
 import com.fumiyasac.minimumkakeibo.ui.theme.OliveGreen
 
 @OptIn(ExperimentalMaterial3Api::class)

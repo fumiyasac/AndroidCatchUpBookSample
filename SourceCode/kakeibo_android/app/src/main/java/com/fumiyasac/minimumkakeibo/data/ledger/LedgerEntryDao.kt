@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.data
+package com.fumiyasac.minimumkakeibo.data.ledger
 
 import androidx.room.Dao
 import androidx.room.Delete

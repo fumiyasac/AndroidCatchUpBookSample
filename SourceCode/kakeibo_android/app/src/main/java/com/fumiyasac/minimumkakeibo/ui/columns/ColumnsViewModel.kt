@@ -1,11 +1,11 @@
-package com.fumiyasac.minimumkakeibo.ui
+package com.fumiyasac.minimumkakeibo.ui.columns
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.fumiyasac.minimumkakeibo.data.ColumnsRepository
-import com.fumiyasac.minimumkakeibo.data.toColumnsErrorMessage
-import com.fumiyasac.minimumkakeibo.domain.ColumnsSorter
-import com.fumiyasac.minimumkakeibo.domain.SavingColumn
+import com.fumiyasac.minimumkakeibo.data.columns.ColumnsRepository
+import com.fumiyasac.minimumkakeibo.data.columns.toColumnsErrorMessage
+import com.fumiyasac.minimumkakeibo.domain.columns.ColumnsSorter
+import com.fumiyasac.minimumkakeibo.domain.columns.SavingColumn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

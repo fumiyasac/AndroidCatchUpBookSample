@@ -1,12 +1,12 @@
-package com.fumiyasac.minimumkakeibo.data
+package com.fumiyasac.minimumkakeibo.data.passcode
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import com.fumiyasac.minimumkakeibo.domain.PasscodeInputValidator
-import com.fumiyasac.minimumkakeibo.domain.PasscodeStore
-import com.fumiyasac.minimumkakeibo.domain.PasscodeStoreException
-import com.fumiyasac.minimumkakeibo.domain.PasscodeVerifier
+import com.fumiyasac.minimumkakeibo.domain.passcode.PasscodeInputValidator
+import com.fumiyasac.minimumkakeibo.domain.passcode.PasscodeStore
+import com.fumiyasac.minimumkakeibo.domain.passcode.PasscodeStoreException
+import com.fumiyasac.minimumkakeibo.domain.passcode.PasscodeVerifier
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File

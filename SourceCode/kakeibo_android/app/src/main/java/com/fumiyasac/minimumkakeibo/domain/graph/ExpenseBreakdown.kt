@@ -1,4 +1,9 @@
-package com.fumiyasac.minimumkakeibo.domain
+package com.fumiyasac.minimumkakeibo.domain.graph
+
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerCategories
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerEntry
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerKind
+import com.fumiyasac.minimumkakeibo.domain.ledger.MonthPeriod
 
 /** 支出グラフのカテゴリ単位の集計結果。1 行＝1 カテゴリ。 */
 data class CategoryExpense(

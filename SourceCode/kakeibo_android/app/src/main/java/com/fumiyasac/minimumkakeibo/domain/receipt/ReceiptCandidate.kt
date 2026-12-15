@@ -1,4 +1,6 @@
-package com.fumiyasac.minimumkakeibo.domain
+package com.fumiyasac.minimumkakeibo.domain.receipt
+
+import com.fumiyasac.minimumkakeibo.domain.ledger.YearMonthDay
 
 /**
  * OCR で読み取った行から組み立てる「レシートの候補」。

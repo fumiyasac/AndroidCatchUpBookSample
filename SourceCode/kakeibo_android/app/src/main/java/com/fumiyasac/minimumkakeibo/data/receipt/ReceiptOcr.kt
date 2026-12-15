@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.data
+package com.fumiyasac.minimumkakeibo.data.receipt
 
 import android.content.Context
 import android.net.Uri

@@ -1,4 +1,4 @@
-package com.fumiyasac.minimumkakeibo.ui
+package com.fumiyasac.minimumkakeibo.ui.ledger
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -32,14 +32,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.fumiyasac.minimumkakeibo.data.MlKitReceiptOcr
-import com.fumiyasac.minimumkakeibo.domain.LedgerAmountValidator
-import com.fumiyasac.minimumkakeibo.domain.LedgerCategories
-import com.fumiyasac.minimumkakeibo.domain.LedgerEntry
-import com.fumiyasac.minimumkakeibo.domain.LedgerKind
-import com.fumiyasac.minimumkakeibo.domain.ReceiptCandidate
-import com.fumiyasac.minimumkakeibo.domain.ReceiptCandidateExtractor
-import com.fumiyasac.minimumkakeibo.domain.YearMonthDay
+import com.fumiyasac.minimumkakeibo.data.receipt.MlKitReceiptOcr
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerAmountValidator
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerCategories
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerEntry
+import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerKind
+import com.fumiyasac.minimumkakeibo.domain.receipt.ReceiptCandidate
+import com.fumiyasac.minimumkakeibo.domain.receipt.ReceiptCandidateExtractor
+import com.fumiyasac.minimumkakeibo.domain.ledger.YearMonthDay
 import com.fumiyasac.minimumkakeibo.ui.theme.OliveGreen
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -182,27 +182,40 @@ fun LedgerEntryFormDialog(
                     ) {
                         Text(if (scanning) "読み取り中…" else "レシート画像を選ぶ")
                     }
-                    scanError?.let { Text(it, color = OliveGreen.Expense) }
-                    candidate?.let { c ->
+                    val scanErrorMsg = scanError
+                    if (scanErrorMsg != null) {
+                        Text(scanErrorMsg, color = OliveGreen.Expense)
+                    }
+                    val c = candidate
+                    if (c != null) {
                         Spacer(modifier = Modifier.height(4.dp))
-                        c.date?.let { d ->
+                        val d = c.date
+                        if (d != null) {
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                Text("日付: ${d}", modifier = Modifier.weight(1f))
+                                Text("日付: $d", modifier = Modifier.weight(1f))
                                 Button(onClick = { dateText = d.toString() }) { Text("適用") }
                             }
-                        } ?: Text("日付: 認識できず（手入力してください）")
-                        c.amount?.let { a ->
+                        } else {
+                            Text("日付: 認識できず（手入力してください）")
+                        }
+                        val a = c.amount
+                        if (a != null) {
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 Text("合計: ${a}円", modifier = Modifier.weight(1f))
                                 Button(onClick = { amountText = a.toString() }) { Text("適用") }
                             }
-                        } ?: Text("合計: 認識できず（手入力してください）")
-                        c.shopName?.let { s ->
+                        } else {
+                            Text("合計: 認識できず（手入力してください）")
+                        }
+                        val s = c.shopName
+                        if (s != null) {
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                Text("店名: ${s}", modifier = Modifier.weight(1f))
+                                Text("店名: $s", modifier = Modifier.weight(1f))
                                 Button(onClick = { memo = s }) { Text("メモに") }
                             }
-                        } ?: Text("店名: 認識できず")
+                        } else {
+                            Text("店名: 認識できず")
+                        }
                     }
                     Text(
                         "画像はサーバーへ送信せず端末内で処理します。候補はあなたが確認して保存するまで明細になりません。",
@@ -210,7 +223,8 @@ fun LedgerEntryFormDialog(
                     )
                 }
 
-                errorMessage?.let { Text(it) }
+                val err = errorMessage
+                if (err != null) { Text(err) }
                 Spacer(modifier = Modifier.height(4.dp))
             }
         },
