@@ -1,0 +1,170 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# 同じブランチへ連続 push した時は、古い実行をキャンセルして最新だけ流す。
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ============================================================
+  # kakeibo_backend: TypeScript 型チェック + db.json 生成確認
+  # ============================================================
+  backend:
+    name: backend (tsc + build:db)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: SourceCode/kakeibo_backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: SourceCode/kakeibo_backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type-check
+        run: npm run typecheck
+
+      - name: Regenerate db.json from TypeScript source
+        run: npm run build:db
+
+      - name: Confirm 5 columns in generated db.json
+        run: |
+          count=$(node -e "console.log(require('./db.json').columns.length)")
+          echo "columns=$count"
+          test "$count" = "5"
+
+  # ============================================================
+  # kakeibo_android: Gradle Wrapper + Room/Compose の単体テストと APK ビルド
+  # ============================================================
+  android:
+    name: android (test + assembleDebug)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: SourceCode/kakeibo_android
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0"
+
+      - name: Cache Gradle user home
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('SourceCode/kakeibo_android/**/*.gradle*', 'SourceCode/kakeibo_android/**/libs.versions.toml', 'SourceCode/kakeibo_android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Unit tests (testDebugUnitTest)
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Assemble debug APK
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-reports
+          path: SourceCode/kakeibo_android/app/build/reports/tests/
+          retention-days: 7
+
+  # ============================================================
+  # kakeibo_ios: XcodeGen で project 再生成 → Simulator でユニットテスト
+  # ============================================================
+  ios:
+    name: ios (xcodegen + xcodebuild test)
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: SourceCode/kakeibo_ios
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 15 (latest 15.x on runner)
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "15.4"
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate MinimumKakeibo.xcodeproj
+        run: xcodegen generate
+
+      - name: Pick an available iOS Simulator (iPhone)
+        id: simulator
+        # ランナーのプリインストール状況で iPhone 名も OS もバージョンが揺れるため、
+        # 使える iPhone の UDID を 1 台選び、destination には id=UDID を渡す。
+        # UDID による指定は Xcode の destination 仕様で公式にサポートされている。
+        run: |
+          xcrun simctl list devices available
+          udid=$(xcrun simctl list devices available --json \
+            | python3 -c "
+          import sys, json
+          data = json.load(sys.stdin)['devices']
+          picks = []
+          for runtime, devices in data.items():
+              if 'iOS' not in runtime: continue
+              for d in devices:
+                  if d.get('isAvailable') and 'iPhone' in d.get('name',''):
+                      picks.append((runtime, d['name'], d['udid']))
+          if not picks:
+              sys.exit('no available iPhone simulator found')
+          # 一番新しい iOS ランタイムを優先
+          picks.sort(reverse=True)
+          print(picks[0][2])
+          ")
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Run xcodebuild test
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project MinimumKakeibo.xcodeproj \
+            -scheme MinimumKakeibo \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath build \
+            test
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-reports
+          path: SourceCode/kakeibo_ios/build/Logs/Test/
+          retention-days: 7

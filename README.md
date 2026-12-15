@@ -1,5 +1,7 @@
 # ミニマム家計簿 — サンプルコード
 
+[![CI](https://github.com/fumiyasac/AndroidCatchUpBookSample/actions/workflows/ci.yml/badge.svg?branch=feat/bootstrap-top)](https://github.com/fumiyasac/AndroidCatchUpBookSample/actions/workflows/ci.yml)
+
 『iOSアプリと比較して学ぶAndroidアプリキャッチアップBook』（2027年4月・技術書典22頒布予定）に掲載する、実際に動く家計簿サンプルのソースコード一式です。
 
 読者が **SwiftUI でひとつの操作を通す → Jetpack Compose で同じ操作を通す → 同じ入力で同じ結果になることを照合する**、という順で学習できるように構成しています。
@@ -98,6 +100,20 @@ JSON Server は既定でローカルループバックのみ待受します。�
 
 > **よくある疑問 — View の再評価や再コンポーズが起きても、同じ明細が二重に保存されないのはなぜか？**
 > 保存を発火するのは「保存」ボタンの `onTap` / `onClick` だけです（例：iOS `LedgerEntryFormView` の Save ボタン、Android `LedgerEntryFormScreen` の Button）。View の再描画はただの再評価であり副作用を持ちません。合計や一覧の変化は、SwiftData の `@Query` と Room の `Flow` が **DB の変更を購読** した結果の読み出しで、保存の多重発火ではありません。
+
+## CI（GitHub Actions）
+
+`.github/workflows/ci.yml` で 3 プロジェクトを並列に検証します。`main` へのプルリクエストと `main` / `feat/**` へのプッシュで走ります。
+
+| ジョブ | ランナー | 内容 |
+| --- | --- | --- |
+| `backend` | `ubuntu-latest` | Node.js 22 で `npm ci` → `npm run typecheck` → `npm run build:db` → 生成 `db.json` の記事数が 5 件かを確認 |
+| `android` | `ubuntu-latest` | JDK 17 (Temurin) + `android-actions/setup-android` で SDK 35 を導入、Gradle キャッシュ付きで `./gradlew testDebugUnitTest assembleDebug` |
+| `ios`     | `macos-14`     | `maxim-lobanov/setup-xcode@v1` で Xcode 15.4 を選択、`brew install xcodegen` → `xcodegen generate` → `xcrun simctl` で使える iPhone Simulator の UDID を1つ選び `xcodebuild test` |
+
+- 連続プッシュ時は `concurrency` で古い実行を自動キャンセル。
+- テスト失敗時は Android `app/build/reports/tests/`、iOS `build/Logs/Test/` を artifact としてアップロードし、原因調査に使える。
+- バッジはこの README 冒頭に貼ってある（`feat/bootstrap-top` ブランチの状態）。
 
 ## ライセンス
 
