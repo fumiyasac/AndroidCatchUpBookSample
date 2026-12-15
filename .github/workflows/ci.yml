@@ -104,7 +104,9 @@ jobs:
   # ============================================================
   ios:
     name: ios (xcodegen + xcodebuild test)
-    runs-on: macos-14
+    # macos-14 (arm64) はアカウントによっては `configuration not supported` になるため、
+    # GitHub が選べる最新 macOS ランナーに任せる。
+    runs-on: macos-latest
     defaults:
       run:
         working-directory: SourceCode/kakeibo_ios
