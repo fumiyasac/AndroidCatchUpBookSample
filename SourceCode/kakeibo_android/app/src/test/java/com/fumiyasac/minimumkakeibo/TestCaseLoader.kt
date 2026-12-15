@@ -44,8 +44,12 @@ object TestCaseLoader {
         val editTransportTo600: EditExpectation,
         val deleteTransport: DeleteExpectation,
         val monthBoundary: MonthBoundaryExpectation,
+        val columnsOrder: ColumnsOrderExpectation,
         val ocrReceiptParse: OcrExpectation
     )
+
+    @Serializable
+    data class ColumnsOrderExpectation(val expectedIdsInDisplayOrder: List<String>)
 
     @Serializable
     data class CalendarExpectation(

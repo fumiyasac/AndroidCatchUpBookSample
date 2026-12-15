@@ -70,7 +70,7 @@ fun RootScaffold() {
                     period = period,
                     onPeriodChange = { period = it }
                 )
-                RootTab.COLUMNS -> PlaceholderScreen(title = "ミニコラム", note = "M4 で実装予定")
+                RootTab.COLUMNS -> ColumnsScreen()
             }
         }
     }
