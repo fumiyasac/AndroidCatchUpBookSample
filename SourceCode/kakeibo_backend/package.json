@@ -1,0 +1,20 @@
+{
+  "name": "kakeibo-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ミニコラム配信用のモックAPI。TypeScript で記事定義 → db.json を生成 → json-server で配信。",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:db": "ts-node src/generate-db.ts",
+    "dev": "npm run build:db && json-server --watch db.json --port 3000 --host 127.0.0.1",
+    "dev:lan": "npm run build:db && json-server --watch db.json --port 3000 --host 0.0.0.0"
+  },
+  "dependencies": {
+    "json-server": "0.17.4"
+  },
+  "devDependencies": {
+    "@types/node": "20.14.9",
+    "ts-node": "10.9.2",
+    "typescript": "5.4.5"
+  }
+}
