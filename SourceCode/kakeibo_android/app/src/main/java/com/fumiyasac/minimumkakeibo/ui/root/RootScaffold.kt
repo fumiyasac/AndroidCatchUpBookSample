@@ -2,6 +2,7 @@ package com.fumiyasac.minimumkakeibo.ui.root
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -47,6 +48,9 @@ fun RootScaffold() {
     var selected by remember { mutableStateOf(RootTab.TOP) }
 
     Scaffold(
+        // 親 Scaffold は bottomBar だけを持つ。status bar inset は子画面側の
+        // TopAppBar が自分で消費するため、ここでは**トップ inset を含めない**。
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             NavigationBar {
                 RootTab.entries.forEach { tab ->
@@ -60,7 +64,9 @@ fun RootScaffold() {
             }
         }
     ) { inner ->
-        Box(modifier = Modifier.fillMaxSize().padding(inner)) {
+        // `inner` には bottomBar 分の bottom padding だけが入っている。
+        // トップは子 Scaffold / TopAppBar が自身で inset するのでここでは padding しない。
+        Box(modifier = Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
             when (selected) {
                 RootTab.TOP -> MonthlyLedgerScreen(
                     period = period,
