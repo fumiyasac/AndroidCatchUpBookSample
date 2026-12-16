@@ -4,24 +4,46 @@
 本ドキュメントを読んだあとに [`detail_of_functions.md`](detail_of_functions.md) で機能別の詳細に、
 [`difference_of_ios_and_android.md`](difference_of_ios_and_android.md) で OS 固有の実装差に進むことを想定しています。
 
-## 1. 大枠：4 層 + 共通テストデータ
+## 1. 大枠：4 層 MVVM + 共通ドメイン
+
+本サンプルの基本構成は **MVVM** です。ViewModel の下に Repository と DataSource を足した
+**4 層 MVVM（View / ViewModel / Repository / DataSource）** に、両 OS 共通の **ドメイン層** を組み合わせます。
 
 ```
  ┌──────────────────────────────────────────────┐
- │ UI (View/Composable)                         │ ← 利用者の操作だけを扱う
+ │ View (SwiftUI View / Composable)             │ ← 利用者の操作だけを扱う
  │  └─ ViewModel (@Observable / StateFlow)     │ ← 画面状態を保持し、下層に委譲する
  └──────────────────────────────────────────────┘
                    │ Protocol / interface で注入
                    ▼
  ┌──────────────────────────────────────────────┐
- │ Repository                                   │ ← 永続化/通信を抽象化
+ │ Repository                                   │ ← 契約の抽象＋ドメイン型への「翻訳」
  └──────────────────────────────────────────────┘
-                   │
+                   │ 具象クラスを注入
                    ▼
  ┌──────────────────────────────────────────────┐
- │ DataSource (SwiftData / Room / URLSession等)│ ← 実際の DB・HTTP・OS API
+ │ DataSource (SwiftData / Room / URLSession等)│ ← 実際の DB・HTTP・OS API 呼び出し
  └──────────────────────────────────────────────┘
+
+   ─── 横断する「共通ドメイン」 ─────────────────
+   値型 (LedgerEntry, YearMonthDay, …) と
+   純粋関数 (LedgerAggregator, ExpenseCsvFormatter,
+   ColumnsSorter, ReceiptCandidateExtractor, …) を
+   すべての層から直接参照してよい。
+   ─────────────────────────────────────────
 ```
+
+### 各層の責務
+
+| 層 | 責務 | してはいけないこと |
+| --- | --- | --- |
+| **View** | 画面要素の宣言、ユーザー操作イベントの発火、画面状態（UiState）の購読 | 自分で DB・HTTP・OS API を叩くこと、ビジネスルールを持つこと |
+| **ViewModel** | `UiState` の保持、ユースケース単位のメソッド（`save` / `delete` / `reload` 等）、Repository の呼び出し、UiState の差し替え | View への参照、DB・HTTP の直接呼び出し、OS 固有型を UI に漏らすこと |
+| **Repository**（interface + 実装） | 永続化 / 通信の契約を抽象化、DataSource を 1〜N 個まとめて使い、**ドメイン型にだけ翻訳して返す** | SwiftData モデルや DTO を上位へ漏らすこと、UI の都合でメソッドを増やすこと |
+| **DataSource** | 生の I/O（`ModelContext.fetch` / Room DAO / URLSession / Keychain SecItem / Vision 等）に閉じる | バリデーションやビジネスルール、並び替えなど「翻訳」以上の処理を持つこと |
+
+Repository と DataSource を分けることで、ViewModel のテストは Repository の interface を差し替えるだけで済み、
+DataSource のテストはフレームワーク固有の設定が必要だが単独で検証できます。
 
 - **View / ViewModel** は Repository の *interface / protocol* にしか依存しません。
   テストでは `InMemoryLedgerRepository` / `FakeColumnsRepository` に差し替え可能です。
@@ -57,13 +79,25 @@ Domain/                              ← 端末 API に依存しない純粋な�
   Passcode/                          PasscodeHasher / PasscodeVerifier / PasscodeStore
   Receipt/                           ReceiptCandidate / ReceiptCandidateExtractor
 
-Data/                                ← 端末 API に接する境界
-  Ledger/                            LedgerEntryModel(@Model) / LedgerRepository /
-                                     SwiftDataLedgerRepository / InMemoryLedgerRepository
-  Columns/                           ColumnsRepository(protocol) /
-                                     HttpColumnsRepository / FakeColumnsRepository
-  Passcode/                          KeychainPasscodeStore
-  Receipt/                           ReceiptOcr(protocol) / VisionReceiptOcr
+Data/                                ← Repository + DataSource を同居させるレイヤ
+  Ledger/
+    LedgerLocalDataSource.swift      ← DataSource（SwiftData の生 I/O）
+    LedgerEntryModel.swift           ← SwiftData `@Model`
+    LedgerRepository.swift           ← Repository protocol +
+                                       SwiftDataLedgerRepository(具象)
+                                       InMemoryLedgerRepository(Fake)
+  Columns/
+    ColumnsHttpDataSource.swift      ← DataSource（URLSession + Decodable）
+    ColumnsRepository.swift          ← Repository protocol +
+                                       HttpColumnsRepository(具象)
+                                       FakeColumnsRepository(Fake)
+  Passcode/
+    KeychainPasscodeDataSource.swift ← DataSource（Keychain SecItem の生 I/O）
+    KeychainPasscodeStore.swift      ← Repository 実装（`PasscodeStore` protocol）
+  Receipt/
+    VisionTextRecognizer.swift       ← DataSource（Vision OCR の生実行）
+    ReceiptRepository.swift          ← Repository protocol +
+                                       DefaultReceiptRepository（OCR + 候補抽出の合成）
 
 UI/                                  ← 画面と ViewModel。feature 内で凝集
   Root/                              RootTabView
@@ -89,13 +123,23 @@ shared/
   util/MoneyFormat.kt                ← 共通の formatYen(amount)
 
 data/
-  ledger/                            LedgerEntryEntity(@Entity) / LedgerEntryDao /
-                                     MinimumKakeiboDatabase / LedgerRepository /
-                                     RoomLedgerRepository / InMemoryLedgerRepository
-  columns/                           ColumnsApi(Retrofit) / ColumnsRepository /
-                                     RetrofitColumnsRepository / toColumnsErrorMessage
-  passcode/                          KeystorePasscodeStore
-  receipt/                           ReceiptOcr(interface) / MlKitReceiptOcr
+  ledger/
+    LedgerEntryEntity.kt             ← Room `@Entity`
+    LedgerEntryDao.kt                ← DataSource（Room DAO）
+    MinimumKakeiboDatabase.kt        ← Room の @Database
+    LedgerRepository.kt              ← Repository interface + RoomLedgerRepository /
+                                       InMemoryLedgerRepository
+  columns/
+    ColumnsApi.kt                    ← DataSource（Retrofit interface）
+    ColumnsHttpDataSource.kt         ← DataSource（Retrofit のビルド + 実行）
+    ColumnsRepository.kt             ← Repository interface + RetrofitColumnsRepository
+  passcode/
+    KeystorePasscodeDataSource.kt    ← DataSource（AES/GCM + filesDir の生 I/O）
+    KeystorePasscodeStore.kt         ← Repository 実装（`PasscodeStore` interface）
+  receipt/
+    ReceiptOcr.kt                    ← DataSource interface（`ReceiptTextRecognizer`） +
+                                       MlKitTextRecognizer
+    ReceiptRepository.kt             ← Repository interface + DefaultReceiptRepository
 
 domain/
   ledger/                            LedgerCategory / LedgerKind / LedgerEntry /
@@ -127,14 +171,19 @@ ui/
 
 | 依存元 | 許される依存先 |
 | --- | --- |
-| `ui.<feature>` | 同 feature の `domain.<feature>` と `data.<feature>` / `shared/util` / `ui.theme` |
-| `ui.ledger` | `ui.passcode`（設定モーダルの呼び出し）/ `ui.receipt` 相当（本サンプルでは `ui.ledger` 内に取り込む）|
+| `ui.<feature>`（View / ViewModel） | 同 feature の `domain.<feature>` と `data.<feature>` の Repository interface / `shared/util` / `ui.theme` |
+| `ui.ledger` | `ui.passcode`（設定モーダルの呼び出し）/ `data.receipt`（レシート Repository） |
 | `ui.calendar` | `ui.ledger`（入力フォームの再利用）|
-| `data.<feature>` | 同 feature の `domain.<feature>` のみ |
+| `data.<feature>` | 同 feature の `domain.<feature>` と、同 feature 内の DataSource / Repository のみ |
 | `domain.<feature>` | 他 feature には **非依存**。共通の値型（`YearMonthDay` 等）は `domain.ledger` に置き、他 feature が読み込む |
 | `shared/di` | 全 `data.<feature>` と `domain.passcode`（`PasscodeStore` 型だけを公開） |
 
-**禁止** ： `data.<X>` が `data.<Y>` を直接読む／`domain.<X>` が `data.<X>` を読む／`domain.<X>` が `ui.<X>` を読む。
+**禁止** ：
+- `data.<X>` が `data.<Y>` を直接読む
+- `domain.<X>` が `data.<X>` を読む
+- `domain.<X>` が `ui.<X>` を読む
+- ViewModel が **DataSource を直接参照** する（必ず Repository を間に挟む）
+- View が Repository / DataSource を直接参照する（ViewModel 経由）
 
 ## 3. 状態と購読の形
 
@@ -172,12 +221,17 @@ ui/
 
 ## 6. DI（Composition Root）
 
-- **iOS**: `MinimumKakeiboApp.init` で `ModelContainer` を作り、`SwiftDataLedgerRepository` と
-  `KeychainPasscodeStore` を生成。SwiftUI の `.environment(\.ledgerRepository, …)` と
-  `.environment(gate)` を経由して注入します。
-- **Android**: `MinimumKakeiboApplication.container` に `AppContainer` を1つ持ち、
-  Composable は `LocalContext.current.applicationContext as MinimumKakeiboApplication` から参照します。
-  Hilt は本サンプルでは使いません（素朴な手書き DI で意図を見せるため）。
+4 層 MVVM の **Composition Root**（= 具象クラスを生成する唯一の場所）はアプリ起動側に置きます。
+ここで **DataSource → Repository → ViewModel 用の環境値** という順に組み立てます。
+
+- **iOS**: `MinimumKakeiboApp.init` で:
+  1. `ModelContainer` から `LedgerLocalDataSource` を作り、`SwiftDataLedgerRepository(dataSource:)` に渡す
+  2. `KeychainPasscodeDataSource` を作り、`KeychainPasscodeStore(dataSource:)` に渡す
+  3. SwiftUI の `.environment(\.ledgerRepository, …)` と `.environment(gate)` で子ビューに流す
+- **Android**: `MinimumKakeiboApplication.container` に `DefaultAppContainer` を 1 つ持ち、
+  コンストラクタで DataSource → Repository を順に生成。Composable は
+  `LocalContext.current.applicationContext as MinimumKakeiboApplication` から参照します。
+  Hilt は本サンプルでは使いません（素朴な手書き DI で 4 層の組み立てを可視化するため）。
 
 ## 7. バックエンドとの関係
 

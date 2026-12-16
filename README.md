@@ -121,7 +121,11 @@ Book/                             書籍原稿・図解（.gitignore）
 
 feature 単位のサブパッケージで分割されていて、**feature 間の依存は原則禁止**です。
 feature を跨ぐ共通ロジック（`YearMonthDay` / `formatYen` / `OliveGreen` など）は `shared/` や
-`domain.ledger` のような共通 feature に置きます。詳細は [`architecture_guidance.md`](architecture_guidance.md) を参照してください。
+`domain.ledger` のような共通 feature に置きます。
+
+アーキテクチャは **4 層 MVVM（View / ViewModel / Repository / DataSource）＋共通ドメイン** です。
+`data/<feature>/` 配下には各 feature の `*DataSource` と `*Repository` が同居し、
+ViewModel は Repository の interface / protocol にのみ依存します。詳細は [`architecture_guidance.md`](architecture_guidance.md) を参照してください。
 
 ## 動作確認済みのツール・SDK
 

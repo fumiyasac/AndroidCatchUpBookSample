@@ -2,15 +2,29 @@
 
 ミニマム家計簿サンプルは、同じ機能仕様を SwiftUI と Jetpack Compose で並行実装しています。
 本書が最も時間を割いて読まれてほしいのはこの差分です。
-[`architecture_guidance.md`](architecture_guidance.md) の 4 層構成と、[`detail_of_functions.md`](detail_of_functions.md) の機能定義は共有したまま、
-OS ごとに「何が同じで、何が違うか」を正面から比較します。
+[`architecture_guidance.md`](architecture_guidance.md) の **4 層 MVVM（View / ViewModel / Repository / DataSource） + 共通ドメイン** の構成と、
+[`detail_of_functions.md`](detail_of_functions.md) の機能定義は両 OS で共有したまま、OS ごとに「何が同じで、何が違うか」を正面から比較します。
 
 ## 0. 比較の見取り図
 
+どちらの OS も 4 層を同じ順序で組み立てます：
+
+```
+View → ViewModel → Repository (interface) → DataSource (生の I/O)
+```
+
+ViewModel は Repository の interface / protocol にしか依存せず、テストでは Fake Repository に差し替えます。
+Repository が DataSource を受け取って組み立てるのは **Composition Root**（iOS: `MinimumKakeiboApp.init`、Android: `DefaultAppContainer`）だけです。
+
 | 層 | iOS | Android |
 | --- | --- | --- |
-| 画面 | SwiftUI + `TabView` + `NavigationStack` | Jetpack Compose Material3 + `NavigationBar` + `Scaffold` |
-| 画面状態 | `@MainActor` の `@Observable` ViewModel（`Observation` フレームワーク） | `ViewModel` + `MutableStateFlow` + `collectAsStateWithLifecycle` |
+| View | SwiftUI View + `TabView` + `NavigationStack` | Jetpack Compose Composable + `NavigationBar` + `Scaffold` |
+| ViewModel | `@MainActor` の `@Observable` クラス | `ViewModel` + `MutableStateFlow` + `collectAsStateWithLifecycle` |
+| Repository | `protocol LedgerRepository` + `SwiftDataLedgerRepository` 等 | `interface LedgerRepository` + `RoomLedgerRepository` 等 |
+| DataSource（Ledger） | `LedgerLocalDataSource`（`ModelContext` を保持） | `LedgerEntryDao`（Room DAO） |
+| DataSource（Columns） | `ColumnsHttpDataSource`（URLSession + Decodable） | `ColumnsHttpDataSource`（Retrofit + kotlinx.serialization） |
+| DataSource（Passcode） | `KeychainPasscodeDataSource`（Keychain SecItem の生 I/O） | `KeystorePasscodeDataSource`（AES/GCM + filesDir の生 I/O） |
+| DataSource（Receipt） | `VisionTextRecognizer`（Vision OCR） | `MlKitTextRecognizer`（ML Kit JA） |
 | 非同期 | Swift Concurrency（`async/await`、`Task`） | `viewModelScope` + Kotlin Coroutines |
 | 端末 DB | SwiftData（`@Model`, `@Query`, `ModelContext`） | Room（`@Entity`, `@Dao`, `@Database`） |
 | 通信 | `URLSession` + `Decodable` | Retrofit + kotlinx.serialization |
@@ -152,13 +166,21 @@ iOS Swift と Android Kotlin で、同じ名前・同じシグネチャ・同じ
   ```
 - 両者とも **オンデバイス実行**。画像を外に出さないという共通契約です。
 
-## 9. DI（依存注入）
+## 9. DI（依存注入）と 4 層の組み立て
 
-- iOS：`MinimumKakeiboApp.init` が Composition Root。SwiftUI の Environment を介して
-  `LedgerRepository` と `PasscodeGate` を子ビューに流します。
-- Android：`MinimumKakeiboApplication.container` を Composition Root にし、
-  Composable は `LocalContext.current.applicationContext` から取り出します。
-- どちらも Hilt / @Inject のような DI コンテナは使っていません。**依存の見える化**を優先した素朴な構造です。
+どちらの OS も Composition Root で **DataSource → Repository → ViewModel 用の環境値** の順に手で組み立てます。
+
+- iOS：`MinimumKakeiboApp.init` が Composition Root。以下を順に生成：
+  1. `LedgerLocalDataSource(container:)` → `SwiftDataLedgerRepository(dataSource:)`
+  2. `KeychainPasscodeDataSource()` → `KeychainPasscodeStore(dataSource:)` → `PasscodeGate(store:)`
+  3. `.environment(\.ledgerRepository, …)` と `.environment(gate)` で子ビューに流す
+- Android：`MinimumKakeiboApplication.container` に `DefaultAppContainer` を 1 つ持つ。
+  コンストラクタで以下を順に組み立てる：
+  1. `MinimumKakeiboDatabase.build(context)` → `LedgerEntryDao`（DataSource）→ `RoomLedgerRepository(dao)`
+  2. `ColumnsHttpDataSource()` → `RetrofitColumnsRepository(dataSource)`
+  3. `KeystorePasscodeDataSource(context)` → `KeystorePasscodeStore(dataSource)`
+  4. `MlKitTextRecognizer()` → `DefaultReceiptRepository(recognizer)`
+- どちらも Hilt / @Inject のような DI コンテナは使っていません。**4 層の組み立て順を素朴なコードで見せる**ことを優先した構造です。
 
 ## 10. 書き手の感想と注意点
 
