@@ -64,6 +64,17 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
+    testImplementation(libs.mockito.core)
+}
+
+android {
+    testOptions {
+        unitTests {
+            // android.net.Uri 等の Android stub 型をテストから使えるように、
+            // framework 呼び出しは例外ではなく default (null/false/0) を返させる。
+            isReturnDefaultValues = true
+        }
+    }
 }
 
 // ledger-test-cases.json はリポジトリ直下（SourceCode/）に1つだけ置き、両OSのテストから参照する。

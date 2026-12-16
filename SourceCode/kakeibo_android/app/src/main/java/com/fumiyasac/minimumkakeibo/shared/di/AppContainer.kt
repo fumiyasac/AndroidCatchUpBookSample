@@ -31,7 +31,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     private val ledgerDao = database.ledgerEntryDao()
     private val columnsDataSource = ColumnsHttpDataSource()
     private val passcodeDataSource = KeystorePasscodeDataSource(context)
-    private val textRecognizer = MlKitTextRecognizer()
+    private val textRecognizer = MlKitTextRecognizer(context.applicationContext)
 
     // Repository（翻訳・合成層）は DataSource を受け取って組み立てる
     override val ledgerRepository: LedgerRepository = RoomLedgerRepository(ledgerDao)

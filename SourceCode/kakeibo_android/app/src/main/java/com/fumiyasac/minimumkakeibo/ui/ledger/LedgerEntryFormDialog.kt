@@ -83,7 +83,7 @@ fun LedgerEntryFormDialog(
                 // OCR と Extractor の合成責務はここ（UI）ではなく Repository が持つ。
                 val repo = (context.applicationContext as com.fumiyasac.minimumkakeibo.MinimumKakeiboApplication)
                     .container.receiptRepository
-                val scanned = repo.recognizeCandidate(context, uri)
+                val scanned = repo.recognizeCandidate(uri)
                 if (scanned.shopName == null && scanned.date == null && scanned.amount == null) {
                     scanError = "文字を認識できませんでした。もう一度撮影してください。"
                 } else {

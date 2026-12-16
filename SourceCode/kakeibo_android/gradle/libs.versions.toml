@@ -17,6 +17,7 @@ okhttp = "4.12.0"
 mlkitTextRecognitionJa = "16.0.1"
 playServicesTasks = "18.2.0"
 junit = "4.13.2"
+mockito = "5.14.2"
 turbine = "1.1.0"
 kotlinxSerializationPlugin = "2.0.21"
 
@@ -48,6 +49,7 @@ okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor",
 mlkit-text-recognition-japanese = { group = "com.google.mlkit", name = "text-recognition-japanese", version.ref = "mlkitTextRecognitionJa" }
 kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutines" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockito" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 
 [plugins]
