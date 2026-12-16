@@ -28,6 +28,25 @@ class MainActivity : ComponentActivity() {
         override fun onStart(owner: LifecycleOwner) {
             // 他のアプリから戻ってきた瞬間。有効ならロック、無効なら解除のまま。
             gate.lockIfEnabled()
+            // 覗き見防止フラグも最新のパスコード状態に合わせて付け外しする。
+            syncSecureFlag()
+        }
+    }
+
+    /**
+     * 覗き見防止 (`FLAG_SECURE`) はパスコードが有効なときだけ付ける。
+     * - 有効時: アプリ切替画面のプレビューに家計簿を映さない
+     * - 無効時: 既定のまま。開発中のスクリーンショットも問題なく撮れる
+     */
+    private fun syncSecureFlag() {
+        val enabled = (application as MinimumKakeiboApplication).container.passcodeStore.isEnabled()
+        if (enabled) {
+            window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE
+            )
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 
@@ -40,12 +59,9 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.auto(0, 0),
             navigationBarStyle = SystemBarStyle.auto(0, 0)
         )
-        // 覗き見防止: アプリ切替画面のプレビューにも家計簿を映さない
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_SECURE,
-            WindowManager.LayoutParams.FLAG_SECURE
-        )
         gate = PasscodeGate((application as MinimumKakeiboApplication).container.passcodeStore)
+        // 覗き見防止はパスコード有効時だけに限定（無効時は開発中もスクリーンショットが撮れる）
+        syncSecureFlag()
         ProcessLifecycleOwner.get().lifecycle.addObserver(processObserver)
 
         setContent {

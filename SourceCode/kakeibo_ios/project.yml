@@ -62,16 +62,39 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.fumiyasac.minimumkakeibo.tests
         GENERATE_INFOPLIST_FILE: YES
 
+  MinimumKakeiboUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: MinimumKakeibo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fumiyasac.minimumkakeibo.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: MinimumKakeibo
+
 schemes:
   MinimumKakeibo:
     build:
       targets:
         MinimumKakeibo: all
         MinimumKakeiboTests: [test]
+        MinimumKakeiboUITests: [test]
     test:
       targets:
         - MinimumKakeiboTests
       gatherCoverageData: true
+
+  MinimumKakeiboUITests:
+    build:
+      targets:
+        MinimumKakeibo: all
+        MinimumKakeiboUITests: [test]
+    test:
+      targets:
+        - MinimumKakeiboUITests
     run:
       config: Debug
     archive:

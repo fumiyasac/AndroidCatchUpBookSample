@@ -62,17 +62,14 @@
 | --- | --- |
 | ![iOS columns](docs/screenshots/columns_ios.png) | ![Android columns](docs/screenshots/columns_android.png) |
 
-### 覗き見防止パスコード
-TOP の歯車から有効化。有効時は起動時とバックグラウンド復帰時に全画面ロック。**平文 PIN は保存せず、SHA-256 + 16B ソルトのハッシュ**を iOS Keychain / AndroidKeyStore 下で管理します。アプリ切替画面にも家計簿の中身を映しません。
+### 覗き見防止パスコード（設定画面）
+TOP の歯車から有効化。有効時は起動時とバックグラウンド復帰時に全画面ロックし、アプリ切替画面にも家計簿の中身を映しません。**平文 PIN は保存せず、SHA-256 + 16B ソルトのハッシュ**を iOS Keychain / AndroidKeyStore 下で管理します。
 | iOS | Android |
 | --- | --- |
-| ![iOS lock](docs/screenshots/passcode_lock_ios.png) | ![Android lock](docs/screenshots/passcode_lock_android.png) |
+| ![iOS passcode settings](docs/screenshots/passcode_settings_ios.png) | ![Android passcode settings](docs/screenshots/passcode_settings_android.png) |
 
-### レシート読み取り（日本語 OCR）
-支出フォームから撮影済みのレシート画像を 1 枚選び、端末内で OCR → 日付・税込合計・店名の候補を提示。「適用」「メモに」で個別反映でき、保存を押すまで明細は作られません。画像はサーバーに送信しません。
-| iOS | Android |
-| --- | --- |
-| ![iOS receipt](docs/screenshots/receipt_ios.png) | ![Android receipt](docs/screenshots/receipt_android.png) |
+> ロック画面（全画面）とレシート読み取りの候補カードは、端末での実操作が必要なため本 README では省略しています。
+> 撮影したいときは [`docs/screenshots/README.md`](docs/screenshots/README.md) のコマンドを参考に `passcode_lock_*.png` / `receipt_*.png` を追加してください。
 
 ## リポジトリ構成とモジュール分割
 
