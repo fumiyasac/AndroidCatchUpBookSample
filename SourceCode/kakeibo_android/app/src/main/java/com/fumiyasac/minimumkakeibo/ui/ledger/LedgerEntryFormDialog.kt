@@ -32,13 +32,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.fumiyasac.minimumkakeibo.data.receipt.MlKitReceiptOcr
 import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerAmountValidator
 import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerCategories
 import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerEntry
 import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerKind
 import com.fumiyasac.minimumkakeibo.domain.receipt.ReceiptCandidate
-import com.fumiyasac.minimumkakeibo.domain.receipt.ReceiptCandidateExtractor
 import com.fumiyasac.minimumkakeibo.domain.ledger.YearMonthDay
 import com.fumiyasac.minimumkakeibo.ui.theme.OliveGreen
 import kotlinx.coroutines.launch
@@ -81,11 +79,15 @@ fun LedgerEntryFormDialog(
         scanning = true
         scope.launch {
             try {
-                val lines = MlKitReceiptOcr().recognizeLines(context, uri)
-                if (lines.isEmpty()) {
+                // Repository 層にまとめた「画像 → 認識済み文字行 → 候補抽出」を 1 コールで呼ぶ。
+                // OCR と Extractor の合成責務はここ（UI）ではなく Repository が持つ。
+                val repo = (context.applicationContext as com.fumiyasac.minimumkakeibo.MinimumKakeiboApplication)
+                    .container.receiptRepository
+                val scanned = repo.recognizeCandidate(context, uri)
+                if (scanned.shopName == null && scanned.date == null && scanned.amount == null) {
                     scanError = "文字を認識できませんでした。もう一度撮影してください。"
                 } else {
-                    candidate = ReceiptCandidateExtractor.extract(lines)
+                    candidate = scanned
                 }
             } catch (t: Throwable) {
                 // 読み取り失敗でも入力中の値は保つ

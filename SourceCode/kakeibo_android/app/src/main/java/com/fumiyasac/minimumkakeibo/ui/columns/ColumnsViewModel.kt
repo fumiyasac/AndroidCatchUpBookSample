@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fumiyasac.minimumkakeibo.data.columns.ColumnsRepository
 import com.fumiyasac.minimumkakeibo.data.columns.toColumnsErrorMessage
-import com.fumiyasac.minimumkakeibo.domain.columns.ColumnsSorter
 import com.fumiyasac.minimumkakeibo.domain.columns.SavingColumn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,9 +33,10 @@ class ColumnsViewModel(private val repository: ColumnsRepository) : ViewModel() 
         viewModelScope.launch {
             _uiState.value = ColumnsUiState.Loading
             try {
-                val fetched = repository.fetchColumns()
-                val sorted = ColumnsSorter.sortedForDisplay(fetched)
-                _uiState.value = if (sorted.isEmpty()) ColumnsUiState.Empty else ColumnsUiState.Loaded(sorted)
+                // 並び替えは Repository 側で `ColumnsSorter.sortedForDisplay` を通してあるので、
+                // ViewModel は受け取った配列をそのまま UI 状態に反映する。
+                val columns = repository.fetchColumns()
+                _uiState.value = if (columns.isEmpty()) ColumnsUiState.Empty else ColumnsUiState.Loaded(columns)
             } catch (t: Throwable) {
                 _uiState.value = ColumnsUiState.Failed(t.toColumnsErrorMessage())
             }

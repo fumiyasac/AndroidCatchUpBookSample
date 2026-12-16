@@ -2,6 +2,7 @@ package com.fumiyasac.minimumkakeibo
 
 import app.cash.turbine.test
 import com.fumiyasac.minimumkakeibo.data.columns.ColumnsRepository
+import com.fumiyasac.minimumkakeibo.domain.columns.ColumnsSorter
 import com.fumiyasac.minimumkakeibo.domain.columns.SavingColumn
 import com.fumiyasac.minimumkakeibo.ui.columns.ColumnsUiState
 import com.fumiyasac.minimumkakeibo.ui.columns.ColumnsViewModel
@@ -25,8 +26,12 @@ class ColumnsViewModelTest {
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
     @After  fun tearDown() { Dispatchers.resetMain() }
 
+    /**
+     * 並び替えは Repository 側の責務になったため、Fake Repository が
+     * 内部で `ColumnsSorter.sortedForDisplay` を適用して返すことを検証する。
+     */
     @Test
-    fun `取得結果は公開日降順でID昇順に並び替えられる`() = runTest(dispatcher) {
+    fun `Repositoryが公開日降順ID昇順に並び替えて返す`() = runTest(dispatcher) {
         val fixture = TestCaseLoader.load()
         val expected = fixture.cases.columnsOrder.expectedIdsInDisplayOrder
         val shuffled = listOf(
@@ -37,7 +42,9 @@ class ColumnsViewModelTest {
             SavingColumn("C004", "t4", "s4", "b4", "2027-02-05")
         )
         val repo = object : ColumnsRepository {
-            override suspend fun fetchColumns(): List<SavingColumn> = shuffled
+            // Fake は「Repository の責務（並び替え）」も再現する。
+            override suspend fun fetchColumns(): List<SavingColumn> =
+                ColumnsSorter.sortedForDisplay(shuffled)
             override suspend fun fetchColumn(id: String): SavingColumn = shuffled.first { it.id == id }
         }
         val vm = ColumnsViewModel(repo)
@@ -46,6 +53,23 @@ class ColumnsViewModelTest {
             assertEquals(expected, loaded.columns.map { it.id })
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /** ドメインの並び替え関数そのものの検証（Repository 実装に依存しない）。 */
+    @Test
+    fun `ColumnsSorterは共通テストの期待順に並べる`() {
+        val fixture = TestCaseLoader.load()
+        val shuffled = listOf(
+            SavingColumn("C003", "t3", "s3", "b3", "2027-02-20"),
+            SavingColumn("C001", "t1", "s1", "b1", "2027-03-28"),
+            SavingColumn("C005", "t5", "s5", "b5", "2027-01-24"),
+            SavingColumn("C002", "t2", "s2", "b2", "2027-03-14"),
+            SavingColumn("C004", "t4", "s4", "b4", "2027-02-05")
+        )
+        assertEquals(
+            fixture.cases.columnsOrder.expectedIdsInDisplayOrder,
+            ColumnsSorter.sortedForDisplay(shuffled).map { it.id }
+        )
     }
 
     @Test

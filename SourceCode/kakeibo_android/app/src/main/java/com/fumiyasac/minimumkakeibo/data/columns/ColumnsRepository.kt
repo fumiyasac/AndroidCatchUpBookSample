@@ -1,48 +1,33 @@
 package com.fumiyasac.minimumkakeibo.data.columns
 
+import com.fumiyasac.minimumkakeibo.domain.columns.ColumnsSorter
 import com.fumiyasac.minimumkakeibo.domain.columns.SavingColumn
-import kotlinx.serialization.json.Json
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.HttpException
-import retrofit2.Retrofit
-import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
+/**
+ * コラム Repository の抽象。4 層 MVVM の Repository 層。
+ * ViewModel はこの interface にのみ依存し、テストでは Fake 実装に差し替える。
+ */
 interface ColumnsRepository {
     suspend fun fetchColumns(): List<SavingColumn>
     suspend fun fetchColumn(id: String): SavingColumn
 }
 
 /**
- * Retrofit 実装。
- * - Android Emulator から kakeibo_backend に当てる既定ベースURLは `http://10.0.2.2:3000/`
- *   （Emulator 側から見た開発機の loopback。実機は LAN IP に差し替える）
+ * 本番実装。`ColumnsHttpDataSource` から受け取った DTO を
+ * ドメイン型として整え、並び順は `ColumnsSorter.sortedForDisplay` で確定させる。
  */
 class RetrofitColumnsRepository(
-    baseUrl: String = "http://10.0.2.2:3000/"
+    private val dataSource: ColumnsHttpDataSource
 ) : ColumnsRepository {
 
-    private val api: ColumnsApi
+    constructor(baseUrl: String = "http://10.0.2.2:3000/") : this(ColumnsHttpDataSource(baseUrl))
 
-    init {
-        val client = OkHttpClient.Builder()
-            .addInterceptor(HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BASIC
-            })
-            .build()
-        val json = Json { ignoreUnknownKeys = true }
-        val retrofit = Retrofit.Builder()
-            .baseUrl(baseUrl)
-            .client(client)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-        api = retrofit.create(ColumnsApi::class.java)
-    }
+    override suspend fun fetchColumns(): List<SavingColumn> =
+        ColumnsSorter.sortedForDisplay(dataSource.fetchAll())
 
-    override suspend fun fetchColumns(): List<SavingColumn> = api.fetchColumns()
-
-    override suspend fun fetchColumn(id: String): SavingColumn = api.fetchColumn(id)
+    override suspend fun fetchColumn(id: String): SavingColumn =
+        dataSource.fetchOne(id)
 }
 
 /** Retrofit が投げる HttpException を薄くラップするためのヘルパ。 */
