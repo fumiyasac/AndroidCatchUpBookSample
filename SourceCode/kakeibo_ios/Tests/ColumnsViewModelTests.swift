@@ -1,13 +1,16 @@
-import XCTest
+import Foundation
+import Testing
 @testable import MinimumKakeibo
 
 @MainActor
-final class ColumnsViewModelTests: XCTestCase {
+@Suite("ミニコラム一覧 ViewModel")
+struct ColumnsViewModelTests {
 
     /// 公開日降順→ID昇順。期待IDは共通テストデータから引く。
     /// 並び替えは Repository 側の責務になったため、Fake Repository が
     /// 内部で `ColumnsSorter.sortedForDisplay` を適用して返すことを検証する。
-    func test_Repositoryが公開日降順ID昇順に並び替えて返す() async throws {
+    @Test("Repositoryが公開日降順ID昇順に並び替えて返す")
+    func repository_returns_sorted() async throws {
         let fixture = try TestCaseLoader.load()
         let expectedIds = fixture.cases.columnsOrder.expectedIdsInDisplayOrder
 
@@ -26,14 +29,15 @@ final class ColumnsViewModelTests: XCTestCase {
         let vm = ColumnsViewModel(repository: repo)
         await vm.reload()
         guard case .loaded(let got) = vm.state else {
-            XCTFail("loaded にならなかった: \(vm.state)")
+            Issue.record("loaded にならなかった: \(vm.state)")
             return
         }
-        XCTAssertEqual(got.map(\.id), expectedIds)
+        #expect(got.map(\.id) == expectedIds)
     }
 
     /// ドメインの並び替え関数そのものの検証（Repository 実装に依存しない）。
-    func test_ColumnsSorterは共通テストの期待順に並べる() throws {
+    @Test("ColumnsSorterは共通テストの期待順に並べる")
+    func columns_sorter_matches_fixture() throws {
         let fixture = try TestCaseLoader.load()
         let shuffled: [SavingColumn] = [
             SavingColumn(id: "C003", title: "t3", summary: "s3", body: "b3", publishedOn: "2027-02-20"),
@@ -42,31 +46,34 @@ final class ColumnsViewModelTests: XCTestCase {
             SavingColumn(id: "C002", title: "t2", summary: "s2", body: "b2", publishedOn: "2027-03-14"),
             SavingColumn(id: "C004", title: "t4", summary: "s4", body: "b4", publishedOn: "2027-02-05")
         ]
-        XCTAssertEqual(
-            ColumnsSorter.sortedForDisplay(shuffled).map(\.id),
-            fixture.cases.columnsOrder.expectedIdsInDisplayOrder
+        #expect(
+            ColumnsSorter.sortedForDisplay(shuffled).map(\.id)
+            == fixture.cases.columnsOrder.expectedIdsInDisplayOrder
         )
     }
 
-    func test_0件なら_empty_状態になる() async {
+    @Test("0件なら empty 状態になる")
+    func empty_returns_empty_state() async {
         let repo = FakeColumnsRepository(
             fetchAll: { [] },
             fetchOne: { _ in throw ColumnsRepositoryError.notFound }
         )
         let vm = ColumnsViewModel(repository: repo)
         await vm.reload()
-        XCTAssertEqual(vm.state, .empty)
+        #expect(vm.state == .empty)
     }
 
-    func test_失敗時は_failed_でエラーメッセージを持つ_再試行でloadedに戻れる() async {
-        var callCount = 0
+    @Test("失敗時は failed でエラーメッセージを持ち_再試行で loaded に戻れる")
+    func failed_then_retry_recovers() async {
+        // `@Sendable` クロージャから書き換えられるよう、小さな actor にカウンタを閉じ込める。
+        let counter = CallCounter()
         let successPayload: [SavingColumn] = [
             SavingColumn(id: "C001", title: "t", summary: "s", body: "b", publishedOn: "2027-03-28")
         ]
         let repo = FakeColumnsRepository(
             fetchAll: {
-                callCount += 1
-                if callCount == 1 { throw ColumnsRepositoryError.transport }
+                let n = await counter.increment()
+                if n == 1 { throw ColumnsRepositoryError.transport }
                 return successPayload
             },
             fetchOne: { _ in throw ColumnsRepositoryError.notFound }
@@ -74,15 +81,24 @@ final class ColumnsViewModelTests: XCTestCase {
         let vm = ColumnsViewModel(repository: repo)
         await vm.reload()
         if case .failed(let message) = vm.state {
-            XCTAssertFalse(message.isEmpty)
+            #expect(!message.isEmpty)
         } else {
-            XCTFail("failed にならなかった: \(vm.state)")
+            Issue.record("failed にならなかった: \(vm.state)")
         }
         await vm.reload()
         if case .loaded(let got) = vm.state {
-            XCTAssertEqual(got.map(\.id), ["C001"])
+            #expect(got.map(\.id) == ["C001"])
         } else {
-            XCTFail("再試行で loaded にならなかった: \(vm.state)")
+            Issue.record("再試行で loaded にならなかった: \(vm.state)")
         }
+    }
+}
+
+/// `@Sendable` クロージャから安全にインクリメントできる小さな actor。
+private actor CallCounter {
+    private var value: Int = 0
+    func increment() -> Int {
+        value += 1
+        return value
     }
 }
