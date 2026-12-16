@@ -4,23 +4,35 @@ import SwiftData
 @main
 struct MinimumKakeiboApp: App {
     private let modelContainer: ModelContainer
+    private let ledgerRepository: any LedgerRepository
     @State private var gate: PasscodeGate
     @Environment(\.scenePhase) private var scenePhase
 
+    /// 4 層 MVVM の Composition Root。
+    /// ここで DataSource → Repository の順に組み立て、Environment で下位 View に注入する。
     init() {
+        let container: ModelContainer
         do {
-            modelContainer = try ModelContainer(for: LedgerEntryModel.self)
+            container = try ModelContainer(for: LedgerEntryModel.self)
         } catch {
             fatalError("SwiftData ModelContainer の初期化に失敗しました: \(error)")
         }
-        _gate = State(initialValue: PasscodeGate(store: KeychainPasscodeStore()))
+        self.modelContainer = container
+
+        // DataSource → Repository
+        let ledgerDataSource = LedgerLocalDataSource(container: container)
+        self.ledgerRepository = SwiftDataLedgerRepository(dataSource: ledgerDataSource)
+
+        let passcodeDataSource = KeychainPasscodeDataSource()
+        let passcodeStore = KeychainPasscodeStore(dataSource: passcodeDataSource)
+        _gate = State(initialValue: PasscodeGate(store: passcodeStore))
     }
 
     var body: some Scene {
         WindowGroup {
             ZStack {
                 RootTabView()
-                    .environment(\.ledgerRepository, SwiftDataLedgerRepository(container: modelContainer))
+                    .environment(\.ledgerRepository, ledgerRepository)
                     .environment(gate)
                     .modelContainer(modelContainer)
                     .tint(OliveGreen.primary)

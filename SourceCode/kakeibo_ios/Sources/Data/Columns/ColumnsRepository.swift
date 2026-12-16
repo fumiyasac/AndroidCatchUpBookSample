@@ -1,51 +1,35 @@
 import Foundation
 
-/// コラムAPI のクライアント抽象。ViewModel はこの protocol に依存し、テストでは Fake を差し替える。
+/// コラム Repository の抽象。
+/// 4 層 MVVM の Repository 層：ViewModel はこの protocol にのみ依存し、
+/// テストでは Fake Repository に差し替える。
 protocol ColumnsRepository: Sendable {
     func fetchColumns() async throws -> [SavingColumn]
     func fetchColumn(id: String) async throws -> SavingColumn
 }
 
-/// URLSession を使った本番実装。
-/// - iOS Simulator から kakeibo_backend に当てるベースURL（ `http://127.0.0.1:3000` ）が既定。
-/// - 実機からは開発機の LAN IP に差し替えること。
+/// 本番実装。`ColumnsHttpDataSource`（HTTP 層）から受け取った DTO を
+/// ドメイン型として整え、並び順も `ColumnsSorter` で確定させる。
+/// DTO とドメイン型が同形のため「翻訳」部分は薄いが、依存方向と責務は 4 層構造に則る。
 final class HttpColumnsRepository: ColumnsRepository {
-    private let baseURL: URL
-    private let session: URLSession
-    private let decoder: JSONDecoder
+    private let dataSource: ColumnsHttpDataSource
 
-    init(
-        baseURL: URL = URL(string: "http://127.0.0.1:3000")!,
-        session: URLSession = .shared
-    ) {
-        self.baseURL = baseURL
-        self.session = session
-        self.decoder = JSONDecoder()
+    init(dataSource: ColumnsHttpDataSource) {
+        self.dataSource = dataSource
+    }
+
+    /// ベース URL だけ渡したい時のショートカット（App init で使う）。
+    convenience init(baseURL: URL) {
+        self.init(dataSource: ColumnsHttpDataSource(baseURL: baseURL))
     }
 
     func fetchColumns() async throws -> [SavingColumn] {
-        let url = baseURL.appendingPathComponent("columns")
-        let (data, response) = try await session.data(from: url)
-        try ensureOk(response: response)
-        return try decoder.decode([SavingColumn].self, from: data)
+        let fetched = try await dataSource.fetchAll()
+        return ColumnsSorter.sortedForDisplay(fetched)
     }
 
     func fetchColumn(id: String) async throws -> SavingColumn {
-        let url = baseURL.appendingPathComponent("columns").appendingPathComponent(id)
-        let (data, response) = try await session.data(from: url)
-        try ensureOk(response: response)
-        return try decoder.decode(SavingColumn.self, from: data)
-    }
-
-    private func ensureOk(response: URLResponse) throws {
-        guard let http = response as? HTTPURLResponse else {
-            throw ColumnsRepositoryError.transport
-        }
-        switch http.statusCode {
-        case 200..<300: return
-        case 404:       throw ColumnsRepositoryError.notFound
-        default:        throw ColumnsRepositoryError.httpStatus(http.statusCode)
-        }
+        try await dataSource.fetchOne(id: id)
     }
 }
 
@@ -63,7 +47,7 @@ enum ColumnsRepositoryError: Error, LocalizedError {
     }
 }
 
-/// テスト・プレビュー用の差し替え実装。
+/// テスト・プレビュー用の差し替え実装（Repository 層で差し替える）。
 struct FakeColumnsRepository: ColumnsRepository {
     let fetchAll: @Sendable () async throws -> [SavingColumn]
     let fetchOne: @Sendable (String) async throws -> SavingColumn

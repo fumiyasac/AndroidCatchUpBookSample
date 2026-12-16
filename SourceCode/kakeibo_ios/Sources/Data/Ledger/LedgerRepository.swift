@@ -3,7 +3,8 @@ import SwiftData
 import SwiftUI
 
 /// 明細の永続化アクセスを抽象化する protocol。
-/// ViewModel はこの protocol に依存し、テストでは InMemory 実装に差し替える。
+/// 4 層 MVVM の **Repository** 層。ViewModel はこの protocol にしか依存しない。
+/// 永続化モデル（`LedgerEntryModel`）やフレームワーク型を ViewModel に見せない「翻訳者」の役割を担う。
 @MainActor
 protocol LedgerRepository: AnyObject {
     /// 全明細（主に単体テスト・CSV・PDF 用）。
@@ -19,66 +20,40 @@ protocol LedgerRepository: AnyObject {
     func delete(id: String) throws
 }
 
-/// SwiftData を使った本番実装。
+/// SwiftData を使った本番実装。`LedgerLocalDataSource` に I/O を委譲し、
+/// 永続化モデル→ドメイン Entity の変換だけをここで行う。
 @MainActor
 final class SwiftDataLedgerRepository: LedgerRepository {
-    private let modelContext: ModelContext
+    private let dataSource: LedgerLocalDataSource
 
-    init(container: ModelContainer) {
-        self.modelContext = ModelContext(container)
+    init(dataSource: LedgerLocalDataSource) {
+        self.dataSource = dataSource
     }
 
-    init(context: ModelContext) {
-        self.modelContext = context
+    /// `ModelContainer` から DataSource ごと生成するショートカット（App init で使う）。
+    convenience init(container: ModelContainer) {
+        self.init(dataSource: LedgerLocalDataSource(container: container))
     }
 
     func loadAll() throws -> [LedgerEntry] {
-        let descriptor = FetchDescriptor<LedgerEntryModel>(
-            sortBy: [SortDescriptor(\.transactionDate, order: .forward),
-                     SortDescriptor(\.id, order: .forward)]
-        )
-        return try modelContext.fetch(descriptor).map { $0.toDomain() }
+        try dataSource.fetchAll().map { $0.toDomain() }
     }
 
     func loadMonth(_ period: MonthPeriod) throws -> [LedgerEntry] {
-        let start = period.startInclusive.toDate()
-        let end = period.endExclusive.toDate()
-        let descriptor = FetchDescriptor<LedgerEntryModel>(
-            predicate: #Predicate { model in
-                model.transactionDate >= start && model.transactionDate < end
-            },
-            sortBy: [SortDescriptor(\.transactionDate, order: .forward),
-                     SortDescriptor(\.id, order: .forward)]
-        )
-        return try modelContext.fetch(descriptor).map { $0.toDomain() }
+        try dataSource.fetchMonth(period).map { $0.toDomain() }
     }
 
     func upsert(_ entry: LedgerEntry) throws {
-        let id = entry.id
-        let descriptor = FetchDescriptor<LedgerEntryModel>(
-            predicate: #Predicate { $0.id == id }
-        )
-        if let existing = try modelContext.fetch(descriptor).first {
-            existing.apply(entry)
-        } else {
-            modelContext.insert(LedgerEntryModel.fromDomain(entry))
-        }
-        try modelContext.save()
+        try dataSource.upsert(from: entry)
     }
 
     func delete(id: String) throws {
-        let targetId = id
-        let descriptor = FetchDescriptor<LedgerEntryModel>(
-            predicate: #Predicate { $0.id == targetId }
-        )
-        for model in try modelContext.fetch(descriptor) {
-            modelContext.delete(model)
-        }
-        try modelContext.save()
+        try dataSource.delete(id: id)
     }
 }
 
-/// オンメモリ実装。単体テストとプレビュー用。
+/// オンメモリ実装。単体テストとプレビュー用の Fake Repository。
+/// 実際の DB を使わない代わりに、Repository 層そのものを差し替える形で ViewModel をテストする。
 @MainActor
 final class InMemoryLedgerRepository: LedgerRepository {
     private var storage: [String: LedgerEntry] = [:]

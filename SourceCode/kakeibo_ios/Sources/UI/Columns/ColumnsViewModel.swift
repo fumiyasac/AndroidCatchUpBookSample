@@ -24,9 +24,10 @@ final class ColumnsViewModel {
     func reload() async {
         state = .loading
         do {
-            let fetched = try await repository.fetchColumns()
-            let sorted = ColumnsSorter.sortedForDisplay(fetched)
-            state = sorted.isEmpty ? .empty : .loaded(sorted)
+            // 並び替えは Repository 側で `ColumnsSorter.sortedForDisplay` を通してあるので、
+            // ViewModel は受け取った配列をそのまま UI 状態に反映する。
+            let columns = try await repository.fetchColumns()
+            state = columns.isEmpty ? .empty : .loaded(columns)
         } catch {
             state = .failed(error.localizedDescription)
         }

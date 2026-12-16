@@ -2,15 +2,15 @@ import Foundation
 import UIKit
 import Vision
 
-/// 「画像 → 文字行」までを担う境界。Extractor には渡す前の文字列を返す。
-/// 画像はサーバーへ送らず端末内のみで処理する。
-protocol ReceiptOcr {
+/// 「画像 → 文字行」までを担う DataSource の境界。
+/// 画像はサーバーへ送らず端末内のみで処理する。4 層 MVVM の最下層。
+protocol ReceiptTextRecognizer {
     /// OCR 成功なら認識済み文字列の配列、失敗ならエラー。
     func recognizeLines(in image: UIImage) async throws -> [String]
 }
 
-/// Apple Vision による日本語 OCR。VNRecognizeTextRequest は accurate モードで日本語を指定する。
-final class VisionReceiptOcr: ReceiptOcr {
+/// Apple Vision による日本語 OCR。`VNRecognizeTextRequest` は accurate モードで日本語を指定する。
+final class VisionTextRecognizer: ReceiptTextRecognizer {
 
     func recognizeLines(in image: UIImage) async throws -> [String] {
         guard let cgImage = image.cgImage else {

@@ -5,11 +5,12 @@ import XCTest
 final class ColumnsViewModelTests: XCTestCase {
 
     /// 公開日降順→ID昇順。期待IDは共通テストデータから引く。
-    func test_取得結果は公開日降順でID昇順に並び替えられる() async throws {
+    /// 並び替えは Repository 側の責務になったため、Fake Repository が
+    /// 内部で `ColumnsSorter.sortedForDisplay` を適用して返すことを検証する。
+    func test_Repositoryが公開日降順ID昇順に並び替えて返す() async throws {
         let fixture = try TestCaseLoader.load()
         let expectedIds = fixture.cases.columnsOrder.expectedIdsInDisplayOrder
 
-        // サーバが順不同で返しても、クライアントが並び替えることを示す。
         let shuffled: [SavingColumn] = [
             SavingColumn(id: "C003", title: "t3", summary: "s3", body: "b3", publishedOn: "2027-02-20"),
             SavingColumn(id: "C001", title: "t1", summary: "s1", body: "b1", publishedOn: "2027-03-28"),
@@ -17,8 +18,9 @@ final class ColumnsViewModelTests: XCTestCase {
             SavingColumn(id: "C002", title: "t2", summary: "s2", body: "b2", publishedOn: "2027-03-14"),
             SavingColumn(id: "C004", title: "t4", summary: "s4", body: "b4", publishedOn: "2027-02-05")
         ]
+        // Fake は「Repository の責務（並び替え）」も再現する。
         let repo = FakeColumnsRepository(
-            fetchAll: { shuffled },
+            fetchAll: { ColumnsSorter.sortedForDisplay(shuffled) },
             fetchOne: { id in shuffled.first { $0.id == id }! }
         )
         let vm = ColumnsViewModel(repository: repo)
@@ -28,6 +30,22 @@ final class ColumnsViewModelTests: XCTestCase {
             return
         }
         XCTAssertEqual(got.map(\.id), expectedIds)
+    }
+
+    /// ドメインの並び替え関数そのものの検証（Repository 実装に依存しない）。
+    func test_ColumnsSorterは共通テストの期待順に並べる() throws {
+        let fixture = try TestCaseLoader.load()
+        let shuffled: [SavingColumn] = [
+            SavingColumn(id: "C003", title: "t3", summary: "s3", body: "b3", publishedOn: "2027-02-20"),
+            SavingColumn(id: "C001", title: "t1", summary: "s1", body: "b1", publishedOn: "2027-03-28"),
+            SavingColumn(id: "C005", title: "t5", summary: "s5", body: "b5", publishedOn: "2027-01-24"),
+            SavingColumn(id: "C002", title: "t2", summary: "s2", body: "b2", publishedOn: "2027-03-14"),
+            SavingColumn(id: "C004", title: "t4", summary: "s4", body: "b4", publishedOn: "2027-02-05")
+        ]
+        XCTAssertEqual(
+            ColumnsSorter.sortedForDisplay(shuffled).map(\.id),
+            fixture.cases.columnsOrder.expectedIdsInDisplayOrder
+        )
     }
 
     func test_0件なら_empty_状態になる() async {

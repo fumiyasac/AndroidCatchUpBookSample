@@ -164,12 +164,15 @@ struct LedgerEntryFormView: View {
                 scanErrorMessage = "選択した画像を読み込めませんでした。"
                 return
             }
-            let lines = try await VisionReceiptOcr().recognizeLines(in: image)
-            if lines.isEmpty {
+            // Repository 層にまとめた「画像 → 認識済み文字行 → 候補抽出」を 1 コールで呼ぶ。
+            // OCR と Extractor の合成責務はここ（View）ではなく Repository が持つ。
+            let repository: ReceiptRepository = DefaultReceiptRepository()
+            let scanned = try await repository.recognizeCandidate(in: image)
+            if scanned.shopName == nil && scanned.date == nil && scanned.amount == nil {
                 scanErrorMessage = "文字を認識できませんでした。もう一度撮影してください。"
                 return
             }
-            candidate = ReceiptCandidateExtractor.extract(from: lines)
+            candidate = scanned
         } catch {
             // 読み取り失敗でも入力中の値は保つ
             scanErrorMessage = "読み取りに失敗しました: \(error.localizedDescription)"
