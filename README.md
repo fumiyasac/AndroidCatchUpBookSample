@@ -73,56 +73,310 @@ TOP の歯車から有効化。有効時は起動時とバックグラウンド�
 
 ## リポジトリ構成とモジュール分割
 
+### 1. リポジトリの全体構造
+
+リポジトリは **3 つの独立したプロジェクト** と、それらが共通で参照する **1 つのテストデータ** から成ります。
+配置と依存関係は次の通りです。
+
+```mermaid
+graph TB
+    subgraph Root["AndroidCatchUpBookSample/"]
+        direction TB
+
+        subgraph Docs["ドキュメント層"]
+            README["README.md"]
+            ARCH["architecture_guidance.md"]
+            DETAIL["detail_of_functions.md"]
+            DIFF["difference_of_ios_and_android.md"]
+            SHOTS["docs/screenshots/*.png"]
+        end
+
+        subgraph Source["SourceCode/"]
+            FIXTURE["ledger-test-cases.json<br/>両OSから参照する唯一の正解表"]
+            IOS["kakeibo_ios/<br/>Swift + SwiftUI + SwiftData"]
+            AND["kakeibo_android/<br/>Kotlin + Compose + Room"]
+            BE["kakeibo_backend/<br/>TypeScript + JSON Server"]
+        end
+
+        CI[".github/workflows/ci.yml<br/>3ジョブ並列 CI"]
+    end
+
+    IOS -. GET /columns .-> BE
+    AND -. GET /columns .-> BE
+    IOS -. 単体テストが参照 .-> FIXTURE
+    AND -. 単体テストが参照 .-> FIXTURE
+    CI --> IOS
+    CI --> AND
+    CI --> BE
+
+    classDef docs fill:#f5f5dc,stroke:#8b7355
+    classDef src fill:#e8f0d8,stroke:#336633
+    classDef ci fill:#fdf2e9,stroke:#b4651e
+    class README,ARCH,DETAIL,DIFF,SHOTS docs
+    class FIXTURE,IOS,AND,BE src
+    class CI ci
 ```
-.github/workflows/ci.yml          backend/android/ios の3ジョブ並行 CI
-.gitignore                        Memo/ と Book/ を公開対象外にする
-README.md                         （このファイル）機能解説と索引
-architecture_guidance.md          4層＋feature分割の約束
-detail_of_functions.md            機能別の仕様とテスト期待値
-difference_of_ios_and_android.md  同じ仕様への iOS/Android 実装差
-docs/
-  screenshots/                    README から参照する画面キャプチャ
 
-SourceCode/
-  ledger-test-cases.json          両OSから参照する「唯一の正解表」
+> `Memo/` と `Book/` は執筆用で `.gitignore` 対象。公開リポジトリには含まれません。
 
-  kakeibo_ios/                    Swift + SwiftUI + SwiftData
-    project.yml                   XcodeGen 入力（pbxproj は .gitignore 対象）
-    Sources/
-      App/                        @main / ModelContainer / ScenePhase 監視
-      Shared/                     OliveGreen（共通パレット）
-      Domain/{Ledger,Graph,Columns,Passcode,Receipt}/
-      Data/{Ledger,Columns,Passcode,Receipt}/
-      UI/{Root,Ledger,Calendar,Graph,Columns,Passcode}/
-    Tests/                        XCTest（共通JSONで検証）
+### 2. アーキテクチャ全体像（4 層 MVVM ＋ 共通ドメイン）
 
-  kakeibo_android/                Kotlin + Jetpack Compose + Room
-    gradle/libs.versions.toml     依存バージョン集中管理
-    app/src/main/java/com/fumiyasac/minimumkakeibo/
-      MinimumKakeiboApplication.kt
-      MainActivity.kt
-      shared/{di,util}/           AppContainer / formatYen
-      data/{ledger,columns,passcode,receipt}/
-      domain/{ledger,graph,columns,passcode,receipt}/
-      ui/{theme,root,ledger,calendar,graph,columns,passcode}/
-    app/src/debug/                network_security_config.xml（開発用HTTP許可）
-    app/src/test/java/…           JUnit + Turbine + kotlinx.coroutines.test
+iOS / Android は同一のアーキテクチャに従います。View からの矢印は依存方向を示し、
+**上の層は下の層にしか依存しない** ことを保証します。
 
-  kakeibo_backend/                TypeScript + JSON Server（ミニコラム配信）
-    src/{types,columns,generate-db}.ts
-    package.json                  npm run typecheck / dev / build:db
+```mermaid
+flowchart TB
+    subgraph PresentationLayer["プレゼンテーション層"]
+        V[View<br/>SwiftUI View / Composable]
+        VM[ViewModel<br/>＠Observable / StateFlow]
+    end
+    subgraph DataLayer["データ層"]
+        R[Repository interface<br/>翻訳者]
+        DS[DataSource<br/>生の I/O 境界]
+    end
+    subgraph DomainLayer["共通ドメイン層"]
+        E[値型<br/>LedgerEntry など]
+        P[純粋関数<br/>LedgerAggregator など]
+    end
+    subgraph External["端末外部"]
+        DB[(SwiftData / Room)]
+        NET[(URLSession / Retrofit)]
+        OS[Keychain / Keystore / Vision / ML Kit]
+    end
 
-Memo/                             開発プロンプト・設計メモ（.gitignore）
-Book/                             書籍原稿・図解（.gitignore）
+    V --> VM
+    VM --> R
+    R --> DS
+    DS --> DB
+    DS --> NET
+    DS --> OS
+
+    V -.読む.-> E
+    VM -.使う.-> P
+    R -.変換する.-> E
+    DS -.永続化型を扱う.-> E
+
+    classDef pres fill:#e8f0d8,stroke:#336633
+    classDef data fill:#fdf2e9,stroke:#b4651e
+    classDef dom fill:#dbe8cc,stroke:#55904d
+    classDef ext fill:#f5f5f5,stroke:#999
+    class V,VM pres
+    class R,DS data
+    class E,P dom
+    class DB,NET,OS ext
 ```
 
-feature 単位のサブパッケージで分割されていて、**feature 間の依存は原則禁止**です。
-feature を跨ぐ共通ロジック（`YearMonthDay` / `formatYen` / `OliveGreen` など）は `shared/` や
-`domain.ledger` のような共通 feature に置きます。
+| 層 | 役割 | してはいけないこと |
+| --- | --- | --- |
+| **View** | 画面要素の宣言、ユーザー操作イベントの発火、`UiState` の購読 | 自分で DB・HTTP・OS API を叩くこと |
+| **ViewModel** | `UiState` の保持、ユースケース単位のメソッド（`save` / `delete` / `reload` 等）、Repository の呼び出し | View 参照、DB / HTTP 直接呼び、OS 固有型を UI に漏らすこと |
+| **Repository** | 永続化・通信の契約を interface / protocol で抽象化し、ドメイン型にだけ翻訳して返す | SwiftData / Room の永続化モデルや DTO を上位へ漏らすこと |
+| **DataSource** | 生の I/O（`ModelContext.fetch` / Room DAO / URLSession / Keychain SecItem / Vision 等）に閉じる | バリデーションや並び替えなどビジネスルールを持つこと |
+| **共通ドメイン** | OS に依存しない値型（`LedgerEntry` 等）と純粋関数（`LedgerAggregator` 等）。両 OS の実装が同一結果になることをテストで保証 | 端末 API・UI・Repository の実装詳細を知ること |
 
-アーキテクチャは **4 層 MVVM（View / ViewModel / Repository / DataSource）＋共通ドメイン** です。
-`data/<feature>/` 配下には各 feature の `*DataSource` と `*Repository` が同居し、
-ViewModel は Repository の interface / protocol にのみ依存します。詳細は [`architecture_guidance.md`](architecture_guidance.md) を参照してください。
+### 3. Feature × Layer マトリクス
+
+本サンプルはレイヤを固定した上で、**Feature（機能）単位でサブディレクトリに分割** します。
+feature 間の依存は原則禁止、共通要素は `shared/` と `domain.ledger`（基底値型）に逃がします。
+
+| Layer \ Feature | `ledger` | `calendar` | `graph` | `columns` | `passcode` | `receipt` | `root/shared` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **UI** | TOP + 入力フォーム | 月カレンダー + 日別シート | ドーナツ + 出力メニュー | 一覧 + 詳細 | ロック画面 + 設定 | （入力フォーム内に統合） | タブ / テーマ / FormatYen |
+| **Domain** | Entity・値型・集計・バリデーション | 日別集計 | カテゴリ別集計・CSV整形 | DTO・並び替え | ハッシュ化・検証値 | 候補抽出 | — |
+| **Data** | Room DAO / SwiftData `@Model`＋Repository | （Ledger を再利用） | （Ledger を再利用） | Retrofit API / URLSession ＋ Repository | Keychain / Keystore DataSource ＋ Repository | OCR Recognizer ＋ Repository | AppContainer（DI） |
+
+### 4. iOS 側ディレクトリ構成
+
+```text
+SourceCode/kakeibo_ios/
+├─ project.yml                     XcodeGen 入力（*.xcodeproj は .gitignore）
+├─ Sources/
+│  ├─ App/
+│  │  └─ MinimumKakeiboApp.swift   @main / ModelContainer / ScenePhase 監視 / Composition Root
+│  ├─ Shared/
+│  │  └─ OliveGreen.swift          共通カラーパレット
+│  ├─ Debug/
+│  │  └─ FixtureSeeder.swift       --seed-fixture 起動引数でテスト明細6件を投入
+│  ├─ Domain/                      端末 API に依存しない純粋な値型・計算
+│  │  ├─ Ledger/                   LedgerEntry, LedgerCategory, YearMonthDay,
+│  │  │                            MonthPeriod, MonthlySummary, DayLedger,
+│  │  │                            LedgerAggregator, CalendarAggregator, LedgerAmountValidator
+│  │  ├─ Graph/                    CategoryExpense, ExpenseBreakdown,
+│  │  │                            ExpenseGraphAggregator, ExpenseCsvFormatter,
+│  │  │                            ExpensePdfRenderer
+│  │  ├─ Columns/                  SavingColumn, ColumnsSorter
+│  │  ├─ Passcode/                 PasscodeHasher, PasscodeInputValidator,
+│  │  │                            PasscodeStore(protocol), PasscodeVerifier,
+│  │  │                            PasscodeStoreError, InMemoryPasscodeStore
+│  │  └─ Receipt/                  ReceiptCandidate, ReceiptCandidateExtractor
+│  ├─ Data/                        Repository + DataSource を同居させる層
+│  │  ├─ Ledger/
+│  │  │  ├─ LedgerEntryModel.swift            SwiftData @Model
+│  │  │  ├─ LedgerLocalDataSource.swift       DataSource（ModelContext の生 I/O）
+│  │  │  └─ LedgerRepository.swift            protocol + SwiftDataLedgerRepository +
+│  │  │                                        InMemoryLedgerRepository(Fake)
+│  │  ├─ Columns/
+│  │  │  ├─ ColumnsHttpDataSource.swift       DataSource（URLSession + Decodable）
+│  │  │  └─ ColumnsRepository.swift           protocol + HttpColumnsRepository +
+│  │  │                                        FakeColumnsRepository(Fake)
+│  │  ├─ Passcode/
+│  │  │  ├─ KeychainPasscodeDataSource.swift  DataSource（Keychain SecItem の生 I/O）
+│  │  │  └─ KeychainPasscodeStore.swift       PasscodeStore の本番実装（Repository 位置付け）
+│  │  └─ Receipt/
+│  │     ├─ VisionTextRecognizer.swift        DataSource（Vision OCR）
+│  │     └─ ReceiptRepository.swift           protocol + DefaultReceiptRepository
+│  └─ UI/                          画面と ViewModel。feature 内で凝集
+│     ├─ Root/                     RootTabView
+│     ├─ Ledger/                   MonthlyLedgerView, MonthlyLedgerViewModel,
+│     │                            LedgerEntryFormView
+│     ├─ Calendar/                 CalendarView, CalendarViewModel, DayLedgerSheet
+│     ├─ Graph/                    ExpenseGraphView, ExpenseGraphViewModel
+│     ├─ Columns/                  ColumnsListView, ColumnsViewModel
+│     └─ Passcode/                 PasscodeGate, PasscodeLockView,
+│                                  PasscodeSettingsSheet
+├─ Tests/                          swift-testing（import Testing）
+│                                  共通 JSON と InMemory 実装で ViewModel/ドメインを検証
+└─ UITests/
+   └─ ScreenshotTests.swift        README 用スクリーンショットを自動撮影
+```
+
+### 5. Android 側ディレクトリ構成（パッケージ＝ディレクトリ）
+
+```text
+SourceCode/kakeibo_android/
+├─ settings.gradle.kts / build.gradle.kts
+├─ gradle/libs.versions.toml       依存バージョン集中管理（Version Catalog）
+├─ app/
+│  ├─ build.gradle.kts
+│  └─ src/
+│     ├─ main/
+│     │  ├─ AndroidManifest.xml
+│     │  └─ java/com/fumiyasac/minimumkakeibo/
+│     │     ├─ MinimumKakeiboApplication.kt  Application / AppContainer を保持
+│     │     ├─ MainActivity.kt               Compose ルート / FLAG_SECURE / seed_fixture 受け
+│     │     ├─ shared/
+│     │     │  ├─ di/AppContainer.kt         Composition Root（DataSource → Repository を組立）
+│     │     │  └─ util/MoneyFormat.kt        共通フォーマッタ fun formatYen(amount)
+│     │     ├─ data/
+│     │     │  ├─ ledger/                    LedgerEntryEntity(@Entity), LedgerEntryDao,
+│     │     │  │                              MinimumKakeiboDatabase, LedgerRepository +
+│     │     │  │                              RoomLedgerRepository + InMemoryLedgerRepository
+│     │     │  ├─ columns/                   ColumnsApi(Retrofit), ColumnsHttpDataSource,
+│     │     │  │                              ColumnsRepository + RetrofitColumnsRepository
+│     │     │  ├─ passcode/                  KeystorePasscodeDataSource, KeystorePasscodeStore
+│     │     │  ├─ receipt/                   ReceiptTextRecognizer(interface),
+│     │     │  │                              MlKitTextRecognizer, ReceiptRepository
+│     │     │  │                              + DefaultReceiptRepository
+│     │     │  └─ debug/FixtureSeeder.kt     seed_fixture Intent extra 時にテスト明細6件を投入
+│     │     ├─ domain/
+│     │     │  ├─ ledger/                    LedgerEntry, LedgerCategory, LedgerKind,
+│     │     │  │                              YearMonthDay, MonthlySummary, MonthPeriod,
+│     │     │  │                              LedgerAggregator, DayLedger,
+│     │     │  │                              CalendarAggregator, LedgerAmountValidator
+│     │     │  ├─ graph/                     CategoryExpense, ExpenseBreakdown,
+│     │     │  │                              ExpenseGraphAggregator, ExpenseCsvFormatter
+│     │     │  ├─ columns/                   SavingColumn, ColumnsSorter
+│     │     │  ├─ passcode/                  PasscodeHasher, PasscodeInputValidator,
+│     │     │  │                              PasscodeStore(interface), PasscodeVerifier,
+│     │     │  │                              PasscodeStoreException, InMemoryPasscodeStore
+│     │     │  └─ receipt/                   ReceiptCandidate, ReceiptCandidateExtractor
+│     │     └─ ui/
+│     │        ├─ theme/OliveGreenTheme.kt   カラーパレット + MaterialTheme 定義
+│     │        ├─ root/RootScaffold.kt       Scaffold + BottomBar + initialPeriod 受け
+│     │        ├─ ledger/                    MonthlyLedgerScreen, MonthlyLedgerViewModel,
+│     │        │                              LedgerEntryFormDialog
+│     │        ├─ calendar/                  CalendarScreen, CalendarViewModel, DayLedgerSheet
+│     │        ├─ graph/                     ExpenseGraphScreen, ExpenseGraphViewModel,
+│     │        │                              ExpensePdfRenderer, PdfPrintAdapter
+│     │        ├─ columns/                   ColumnsScreen, ColumnsViewModel
+│     │        └─ passcode/                  PasscodeGate, PasscodeLockScreen,
+│     │                                       PasscodeSettingsScreen
+│     ├─ debug/                              開発ビルドのみに取り込む設定
+│     │  ├─ AndroidManifest.xml              network_security_config を注入
+│     │  └─ res/xml/network_security_config.xml  10.0.2.2 / 127.0.0.1 の平文 HTTP 許可
+│     └─ test/java/com/fumiyasac/minimumkakeibo/
+│                                            JUnit4 + Turbine + kotlinx.coroutines.test +
+│                                            Mockito-core（ReceiptRepository の Uri 用）
+```
+
+### 6. バックエンド側ディレクトリ構成
+
+```text
+SourceCode/kakeibo_backend/
+├─ package.json                     npm run typecheck / dev / dev:lan / build:db
+├─ tsconfig.json                    TypeScript 5.4、strict
+├─ src/
+│  ├─ types.ts                      SavingColumn 型（クライアント側 DTO と一致）
+│  ├─ columns.ts                    記事 5 件のインライン定義
+│  └─ generate-db.ts                src/columns.ts から db.json を生成
+└─ (db.json は .gitignore。npm run build:db で再生成)
+```
+
+### 7. feature 間の依存ルール
+
+```mermaid
+flowchart LR
+    UIF["ui.&lt;feature&gt;"]
+    DATAF["data.&lt;feature&gt;"]
+    DOMF["domain.&lt;feature&gt;"]
+    DOML["domain.ledger<br/>共通値型の置き場"]
+    SHARED["shared.util / shared.di / ui.theme"]
+    DI["Composition Root<br/>App.init / AppContainer"]
+
+    UIF -->|UiState / ViewModel| DATAF
+    UIF --> DOMF
+    UIF --> DOML
+    UIF --> SHARED
+
+    DATAF --> DOMF
+    DATAF --> DOML
+
+    DI --> DATAF
+    DI --> DOMF
+
+    classDef ui fill:#dbe8cc,stroke:#55904d
+    classDef data fill:#fdf2e9,stroke:#b4651e
+    classDef dom fill:#f5f5dc,stroke:#8b7355
+    classDef shared fill:#e8f0d8,stroke:#336633
+    class UIF ui
+    class DATAF data
+    class DOMF,DOML dom
+    class SHARED,DI shared
+```
+
+| 依存元 | 依存してよい | 依存してはいけない |
+| --- | --- | --- |
+| `ui.<feature>` | 同 feature の `data.<feature>` の Repository interface、同 feature の `domain.<feature>`、`domain.ledger`、`shared/util`、`ui.theme` | 他 feature の内部型、DataSource（必ず Repository 経由） |
+| `data.<feature>` | 同 feature の `domain.<feature>`、`domain.ledger`、同 feature 内の DataSource | 他 `data.<Y>`、`ui.*` |
+| `domain.<feature>` | `domain.ledger`（共通値型） | 他 feature の `domain`、`data.*`、`ui.*` |
+| `shared.di`（Composition Root） | 全 `data.<feature>` の具象、`domain.passcode.PasscodeStore` 等の公開型 | — |
+
+**例外** として許している横断依存:
+- `ui.ledger` → `ui.passcode`（TOP の歯車ボタンから設定ダイアログを開くため）
+- `ui.ledger` → `data.receipt`（支出フォーム内でレシート読み取り Repository を使うため）
+- `ui.calendar` → `ui.ledger`（日別シートから `LedgerEntryFormDialog` を再利用するため）
+
+### 8. 共通ドメインの「唯一の入口」
+
+同じロジックを UI / CSV / PDF / テストで二重実装すると差分が出るため、
+以下のドメイン関数を「この結果を使う処理はすべてここを通る」唯一の入口として扱います。
+iOS と Android で同名・同シグネチャで並行実装され、
+`SourceCode/ledger-test-cases.json` を期待値として両 OS の単体テストが照合します。
+
+| 用途 | 入口（両 OS 共通） |
+| --- | --- |
+| 月次集計（TOP） | `LedgerAggregator.summarize(entries, period)` |
+| 日別集計（カレンダー） | `CalendarAggregator.byDay(entries, period)` |
+| カテゴリ別支出（グラフ・CSV・PDF） | `ExpenseGraphAggregator.breakdown(entries, period)` |
+| CSV 本文 | `ExpenseCsvFormatter.render(entries, period)` |
+| CSV エスケープ単体 | `ExpenseCsvFormatter.escape(raw)` |
+| コラム並び | `ColumnsSorter.sortedForDisplay(columns)` |
+| OCR 候補抽出 | `ReceiptCandidateExtractor.extract(lines)` |
+| パスコード検証値 | `PasscodeHasher.hash(pin, salt)` + `PasscodeVerifier.matches(pin)` |
+
+アーキテクチャ全般は [`architecture_guidance.md`](architecture_guidance.md)、
+機能ごとの深掘りは [`detail_of_functions.md`](detail_of_functions.md)、
+iOS / Android 固有の違いは [`difference_of_ios_and_android.md`](difference_of_ios_and_android.md) を参照してください。
 
 ## 動作確認済みのツール・SDK
 
@@ -183,25 +437,385 @@ JSON Server は既定でローカルループバックのみ待受します。�
 
 ## 機能別の実ファイル・型対応表
 
-| 操作 | iOS の実ファイル・型 | Android の実ファイル・型 | 観察できる状態変化 |
-| --- | --- | --- | --- |
-| 選択月の TOP を表示 | `UI/Ledger/MonthlyLedgerView` → `MonthlyLedgerViewModel` → `Data/Ledger/LedgerRepository` → SwiftData `LedgerEntryModel` | `ui/ledger/MonthlyLedgerScreen` → `ui/ledger/MonthlyLedgerViewModel.uiState: StateFlow` → `data/ledger/LedgerRepository` → Room `LedgerEntryEntity` | 当月の収入合計・支出合計・差額と明細一覧が描画される |
-| 明細を追加して保存 | `LedgerEntryFormView.save()` → `LedgerRepository.upsert(_:)` → `modelContext.insert` → `@Query` 購読で ViewModel が再評価 | `LedgerEntryFormDialog` の確定 → `MonthlyLedgerViewModel.save()` → `LedgerRepository.upsert()` → Room Flow 更新 → `StateFlow` へ反映 | TOP の合計と明細一覧、カレンダー、グラフが更新される |
-| カレンダーを開く | `UI/Calendar/CalendarView` → `CalendarViewModel` → `LedgerRepository.loadMonth(_:)` → `CalendarAggregator.byDay(entries:for:)` | `ui/calendar/CalendarScreen` → `CalendarViewModel.uiState: StateFlow` → `LedgerRepository.observeMonth()` → `CalendarAggregator.byDay(entries, period)` | 月内で明細のある日だけが日付昇順で並び、各マスに収入 `+` と支出 `−` の合計が出る |
-| 4月3日のマスをタップ→「追加」 | `CalendarView` が `selectedDate = YearMonthDay(2027,4,3)` → `DayLedgerSheet.onAdd` → `LedgerEntryFormView(initialDate: selectedDate, editing: nil)` | `CalendarScreen` が `selectedDate` を更新 → `DayLedgerSheet(onAdd)` → `LedgerEntryFormDialog(initialDate = selectedDate, editing = null)` | フォームの取引日が 2027-04-03 で埋まる。保存すると TOP とグラフにも反映 |
-| 月別支出グラフを開く | `UI/Graph/ExpenseGraphView` → `ExpenseGraphViewModel` → `LedgerRepository.loadMonth(_:)` → `ExpenseGraphAggregator.breakdown(entries:for:)` → `Chart(SectorMark)` + 一覧 | `ui/graph/ExpenseGraphScreen` → `ExpenseGraphViewModel.uiState: StateFlow` → `LedgerRepository.observeMonth()` → `ExpenseGraphAggregator.breakdown(entries, period)` → `Canvas(drawArc)` + 一覧 | カテゴリ別の金額降順でドーナツと一覧が並び、構成比は小数第1位四捨五入 |
-| CSVで保存 / PDFを印刷 | `ExpenseCsvFormatter.render(entries:for:)` → `fileExporter(.commaSeparatedText)` / `ExpensePdfRenderer.render(...)` → `UIPrintInteractionController.shared.present` | `ExpenseCsvFormatter.render(entries, period)` → `ActivityResultContracts.CreateDocument("text/csv")` + `ContentResolver` / `ExpensePdfRenderer.render(snapshot)` → `PdfPrintAdapter` → `PrintManager.print` | 両OSとも UTF-8 BOM + CRLF、`expenses-2027-04.csv`。PDF は A4縦で同じ3件を同じ順序で印字 |
-| ミニコラム一覧を開く | `UI/Columns/ColumnsListView` → `ColumnsViewModel` → `Data/Columns/HttpColumnsRepository` (URLSession + Decodable) → `ColumnsSorter.sortedForDisplay` | `ui/columns/ColumnsScreen` → `ColumnsViewModel.uiState: StateFlow` → `data/columns/RetrofitColumnsRepository` (Retrofit + kotlinx.serialization) → `ColumnsSorter.sortedForDisplay` | Loading/Empty/Failed/Loaded を区別し、失敗は『再試行』ボタンから再取得。並びは公開日降順→ID昇順 |
-| パスコード有効化（6桁×2） | TOP 歯車 → `PasscodeSettingsSheet` → `PasscodeStore.enable(pin:)` → `KeychainPasscodeStore` (`kSecClassGenericPassword`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`) に `{salt, hash}` 保存 | TOP 歯車 → `PasscodeSettingsDialog` → `PasscodeStore.enable(pin)` → `KeystorePasscodeStore` (AES/GCM 鍵 in AndroidKeyStore) で暗号化し `filesDir/passcode.bin` に保存 | 平文PINは一度も保存・ログされず、検証値はソルト付き SHA-256 ハッシュ。両OS同じ `PasscodeHasher` を使う |
-| 起動 or バックグラウンドから復帰 | SwiftUI `scenePhase == .background` で `PasscodeGate.lockIfEnabled()`、`.inactive` で `PrivacyCurtain` を重ねて App スイッチャーに中身を映さない | `ProcessLifecycleOwner` の `ON_START` で `PasscodeGate.lockIfEnabled()`、`FLAG_SECURE` で Recents プレビューを隠す | ロック中は家計簿 UI を完全に覆い、6桁一致で解除。誤入力はロック維持 + エラー文言 |
-| 支出フォームでレシートを読む | `LedgerEntryFormView` の『レシート画像を選ぶ』→ `PhotosPicker` → `VisionReceiptOcr.recognizeLines(in:)` → `ReceiptCandidateExtractor.extract(from:)` → 候補カード | `LedgerEntryFormDialog` の『レシート画像を選ぶ』→ `ActivityResultContracts.PickVisualMedia` → `MlKitReceiptOcr.recognizeLines(context, uri)`（on-device JA モデル）→ `ReceiptCandidateExtractor.extract(lines)` | 日付・税込合計・店名の候補が1行ごとに出て、個別に『適用』/『メモに』で反映。本人が『保存』を押すまで明細は作らず、キャンセルや失敗では入力中の値を保つ。画像は端末外へ出ない |
+本節は読者が「ある画面の操作」から対応する **実装ファイル** を 1 分で特定できるようにするための索引です。
+各機能について以下 4 つを並べます。
 
-### よくある疑問 — View の再評価や再コンポーズが起きても、同じ明細が二重に保存されないのはなぜか？
+- **概要**：画面要素と操作の要点
+- **iOS 実装スタック**：操作 → View → ViewModel → Repository → DataSource の順に実ファイルパスを示す
+- **Android 実装スタック**：同じ構造を Kotlin 側で示す
+- **シーケンス**：操作から状態更新までの流れを Mermaid 図で示す（主要機能のみ）
 
-保存を発火するのは「保存」ボタンの `onTap` / `onClick` だけです
-（iOS `LedgerEntryFormView` の `Button("保存", action: handleSave)`、Android `LedgerEntryFormDialog` の `confirmButton`）。
+> 共通ドメイン（`domain.*`）は両 OS で同一シグネチャの純粋関数です。ViewModel 層から呼び、
+> 計算結果の同一性は `ledger-test-cases.json` を期待値とする単体テストで保証されています。
+
+---
+
+### 1. 収入＆支出 TOP（明細一覧・追加・編集・削除）
+
+**概要** — 選択月の収入合計・支出合計・差額、日付昇順 → 明細 ID 昇順の明細一覧、
+右下 FAB からの追加、行タップでの編集、確認ダイアログ付き削除。
+
+**iOS 実装スタック**
+
+```
+UI/Ledger/MonthlyLedgerView.swift              View（画面描画）
+  └─ UI/Ledger/MonthlyLedgerViewModel.swift     @MainActor @Observable
+      └─ Data/Ledger/LedgerRepository.swift     protocol / SwiftDataLedgerRepository
+          └─ Data/Ledger/LedgerLocalDataSource.swift   ModelContext ラッパー
+              └─ Data/Ledger/LedgerEntryModel.swift    SwiftData @Model
+  （Domain/Ledger/LedgerAggregator.summarize(entries:for:) で集計）
+UI/Ledger/LedgerEntryFormView.swift            明細入力フォーム
+```
+
+**Android 実装スタック**
+
+```
+ui/ledger/MonthlyLedgerScreen.kt               Composable
+  └─ ui/ledger/MonthlyLedgerViewModel.kt        ViewModel + StateFlow<MonthlyLedgerUiState>
+      └─ data/ledger/LedgerRepository.kt        interface / RoomLedgerRepository
+          └─ data/ledger/LedgerEntryDao.kt      Room @Dao（DataSource）
+              └─ data/ledger/LedgerEntryEntity.kt  Room @Entity
+  （domain/ledger/MonthlySummary.kt の LedgerAggregator.summarize(entries, period) で集計）
+ui/ledger/LedgerEntryFormDialog.kt             明細入力ダイアログ
+```
+
+**シーケンス — 明細を保存して TOP / カレンダー / グラフに反映**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant Form as LedgerEntryForm<br/>(View / Dialog)
+    participant VM as MonthlyLedgerViewModel
+    participant Repo as LedgerRepository<br/>(interface)
+    participant DS as DataSource<br/>(SwiftData / Room DAO)
+    participant Domain as LedgerAggregator<br/>(純粋関数)
+    participant Other as 他タブの ViewModel<br/>(Calendar / Graph)
+
+    User->>Form: 保存ボタンをタップ
+    Form->>VM: save(entry)
+    VM->>Repo: upsert(entry)
+    Repo->>DS: 変換後に書き込み
+    DS-->>Repo: 書き込み完了
+    DS-->>Other: Flow / @Query が変更を通知
+    Other->>Repo: loadMonth / observeMonth
+    Repo-->>Other: [LedgerEntry]（ドメイン型）
+    Other->>Domain: summarize / byDay / breakdown
+    Domain-->>Other: UiState
+    Other-->>User: TOP / Calendar / Graph を再描画
+```
+
+**観察できる状態変化** — 当月の収入合計・支出合計・差額、明細一覧、カレンダーのマス合計、
+グラフの構成比すべてが同一トランザクションで更新されます。
+
+---
+
+### 2. 月別家計簿カレンダー（日別集計・日別シート）
+
+**概要** — 日曜始まり 6 週 × 7 日、各マスに `+◯円` / `−◯円` の日別小計。日タップで日別シート、
+シート内の「追加」からフォームを **選択日で初期化** して開く。
+
+**iOS 実装スタック**
+
+```
+UI/Calendar/CalendarView.swift                 View（LazyVGrid 42 マス）
+  └─ UI/Calendar/CalendarViewModel.swift        状態管理 + dayLedger(for:) キャッシュ
+      └─ Data/Ledger/LedgerRepository.swift     loadMonth(_:)
+  （Domain/Ledger/DayLedger.swift の CalendarAggregator.byDay で集計、
+     CalendarView.gridCells(for:) で 42 マスを生成）
+UI/Calendar/DayLedgerSheet.swift               日別明細シート（iOS .sheet）
+UI/Ledger/LedgerEntryFormView.swift            「追加」で initialDate を渡して再利用
+```
+
+**Android 実装スタック**
+
+```
+ui/calendar/CalendarScreen.kt                  Composable（LazyVerticalGrid 7 列）
+  └─ ui/calendar/CalendarViewModel.kt           StateFlow<CalendarUiState>
+      └─ data/ledger/LedgerRepository.kt        observeMonth(period)
+  （domain/ledger/DayLedger.kt の CalendarAggregator.byDay で集計、
+     CalendarGrid.cells(period) で 42 マスを生成）
+ui/calendar/DayLedgerSheet.kt                  日別明細シート（Material3 ModalBottomSheet）
+ui/ledger/LedgerEntryFormDialog.kt             「追加」で initialDate を渡して再利用
+```
+
+**シーケンス — 日マスをタップして追加フォームへ**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant Cal as CalendarView / Screen
+    participant VM as CalendarViewModel
+    participant Sheet as DayLedgerSheet
+    participant Form as LedgerEntryForm
+
+    User->>Cal: 4/3 マスをタップ
+    Cal->>Cal: selectedDate = YearMonthDay(2027,4,3)
+    Cal->>VM: dayLedger(for: selectedDate)
+    VM-->>Sheet: DayLedger（当日の合計＋明細）
+    User->>Sheet: 「追加」ボタンをタップ
+    Sheet-->>Cal: onAdd()
+    Cal->>Form: initialDate = selectedDate, editing = nil で開く
+    Form-->>User: 日付欄が 2027-04-03 で埋まった状態で表示
+```
+
+**観察できる状態変化** — 2027 年 4 月のマスは `4/1 +200,000`、`4/3 −2,000`、`4/30 −3,000` に色が入ります。
+シートからの追加・編集・削除は TOP とグラフにも即時反映します。
+
+---
+
+### 3. 月別支出グラフ + CSV / PDF 出力
+
+**概要** — 金額降順 → カテゴリ ID 昇順でドーナツと一覧を描画。右上「出力」メニューから
+UTF-8 BOM + CRLF の CSV 保存、または A4 縦の PDF を OS の印刷ダイアログに渡す。
+
+**iOS 実装スタック**
+
+```
+UI/Graph/ExpenseGraphView.swift                View（Swift Charts SectorMark + 一覧）
+  └─ UI/Graph/ExpenseGraphViewModel.swift       状態管理
+      └─ Data/Ledger/LedgerRepository.swift     loadMonth(_:)
+  （Domain/Graph/ExpenseGraphAggregator.breakdown で集計、
+     Domain/Graph/ExpenseCsvFormatter.render で CSV 生成、
+     Domain/Graph/ExpensePdfRenderer.render で PDF 生成）
+.fileExporter(isPresented:document:contentType:.commaSeparatedText)  CSV 保存ダイアログ
+UIPrintInteractionController.shared.present(animated:)              PDF 印刷ダイアログ
+```
+
+**Android 実装スタック**
+
+```
+ui/graph/ExpenseGraphScreen.kt                 Composable（Canvas.drawArc + LazyColumn）
+  └─ ui/graph/ExpenseGraphViewModel.kt          StateFlow<ExpenseGraphUiState>
+      └─ data/ledger/LedgerRepository.kt        observeMonth(period)
+  （domain/graph/ExpenseBreakdown.kt の ExpenseGraphAggregator.breakdown で集計、
+     domain/graph/ExpenseCsvFormatter.kt で CSV 生成、
+     ui/graph/ExpensePdfRenderer.kt で PDF 生成）
+rememberLauncherForActivityResult(CreateDocument("text/csv"))       CSV 保存ダイアログ
+ui/graph/PdfPrintAdapter.kt → PrintManager.print(...)               PDF 印刷ダイアログ
+```
+
+**シーケンス — グラフ画面の構築と CSV 出力**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant Screen as ExpenseGraphView / Screen
+    participant VM as ExpenseGraphViewModel
+    participant Repo as LedgerRepository
+    participant Agg as ExpenseGraphAggregator
+    participant Fmt as ExpenseCsvFormatter
+    participant OS as OS 保存ダイアログ
+
+    User->>Screen: グラフタブを開く
+    Screen->>VM: reload / 購読
+    VM->>Repo: loadMonth / observeMonth
+    Repo-->>VM: [LedgerEntry]
+    VM->>Agg: breakdown(entries, period)
+    Agg-->>VM: ExpenseBreakdown
+    VM-->>Screen: UiState.Loaded(breakdown)
+    Screen-->>User: ドーナツ + 一覧を描画
+
+    User->>Screen: 「出力 → CSVで保存」をタップ
+    Screen->>VM: csvData() / csvBytes()
+    VM->>Fmt: render(entries, period)
+    Fmt-->>VM: Data / ByteArray (UTF-8 BOM + CRLF)
+    VM-->>Screen: バイト列
+    Screen->>OS: fileExporter / CreateDocument
+    OS-->>User: 保存先を選択
+```
+
+**観察できる状態変化** — テスト明細 6 件のうち 2027 年 4 月分で計算すると
+食費 4,200 円（84.0 %）・交通費 800 円（16.0 %）となり、
+CSV は 3 行 `expenses-2027-04.csv`、PDF は A4 縦 1 ページで同じ 3 件が印字されます。
+
+---
+
+### 4. ミニコラム一覧
+
+**概要** — `kakeibo_backend`（JSON Server）から 5 記事を取得。
+`Loading` / `Loaded` / `Empty` / `Failed` の 4 状態を区別し、失敗時は「再試行」で復帰。
+
+**iOS 実装スタック**
+
+```
+UI/Columns/ColumnsListView.swift               View（List + NavigationStack 詳細）
+  └─ UI/Columns/ColumnsViewModel.swift          @Observable
+      └─ Data/Columns/ColumnsRepository.swift   protocol / HttpColumnsRepository
+          └─ Data/Columns/ColumnsHttpDataSource.swift   URLSession + Decodable
+  （Domain/Columns/SavingColumn.swift の ColumnsSorter.sortedForDisplay で並び替え、
+     Repository 側で呼ぶ）
+```
+
+**Android 実装スタック**
+
+```
+ui/columns/ColumnsScreen.kt                    Composable（LazyColumn + AlertDialog 詳細）
+  └─ ui/columns/ColumnsViewModel.kt             StateFlow<ColumnsUiState>
+      └─ data/columns/ColumnsRepository.kt      interface / RetrofitColumnsRepository
+          └─ data/columns/ColumnsHttpDataSource.kt     Retrofit + kotlinx.serialization
+          └─ data/columns/ColumnsApi.kt                Retrofit interface
+  （domain/columns/SavingColumn.kt の ColumnsSorter.sortedForDisplay で並び替え）
+```
+
+**UiState 遷移**
+
+```mermaid
+stateDiagram-v2
+    [*] --> Loading : 画面表示 / reload()
+    Loading --> Loaded : fetchColumns 成功 (件数 > 0)
+    Loading --> Empty  : fetchColumns 成功 (件数 == 0)
+    Loading --> Failed : ネットワーク / 404 / 5xx
+    Failed  --> Loading : ユーザーが「再試行」をタップ
+    Loaded  --> Loading : Pull-to-refresh / 画面再表示
+    Empty   --> Loading : ユーザーが「再読み込み」をタップ
+```
+
+**観察できる状態変化** — 一覧の並びは公開日降順 → ID 昇順。期待順は
+`["C001", "C002", "C003", "C004", "C005"]` で、サーバ返却が順不同でも Repository 側で
+再ソートします。
+
+**開発ビルドのみの平文 HTTP 許可**
+
+| OS | ファイル | 許可する相手 |
+| --- | --- | --- |
+| iOS | `Sources/Info.plist` の `NSAppTransportSecurity` | `127.0.0.1` / `localhost` |
+| Android | `app/src/debug/res/xml/network_security_config.xml` | `10.0.2.2` / `127.0.0.1` / `localhost` |
+
+---
+
+### 5. 覗き見防止パスコード
+
+**概要** — 初期値は無効。TOP 歯車から 6 桁を 2 回入力して有効化。
+有効時は起動時とバックグラウンド復帰時に全画面ロック、アプリ切替画面にも中身を映さない。
+平文 PIN は保存せず、SHA-256 + 16 B ソルトのハッシュを Keychain / AndroidKeyStore 下で保管。
+
+**iOS 実装スタック**
+
+```
+UI/Passcode/PasscodeSettingsSheet.swift       設定シート（有効化・変更・無効化）
+UI/Passcode/PasscodeLockView.swift            全画面ロック（SecureField 6 桁）
+UI/Passcode/PasscodeGate.swift                @Observable ロック状態機械
+  └─ Data/Passcode/KeychainPasscodeStore.swift   PasscodeStore protocol 実装
+      └─ Data/Passcode/KeychainPasscodeDataSource.swift   SecItem の生 I/O
+  （Domain/Passcode/PasscodeHasher.swift が SHA-256(salt||PIN) を hex 化）
+App/MinimumKakeiboApp.swift
+  - ScenePhase .background → PasscodeGate.lockIfEnabled()
+  - ScenePhase .inactive → PrivacyCurtain を全面オーバーレイ
+```
+
+**Android 実装スタック**
+
+```
+ui/passcode/PasscodeSettingsScreen.kt         設定ダイアログ
+ui/passcode/PasscodeLockScreen.kt             全画面ロック（OutlinedTextField + PasswordVisualTransformation）
+ui/passcode/PasscodeGate.kt                   StateFlow<State> のロック状態機械
+  └─ data/passcode/KeystorePasscodeStore.kt     PasscodeStore interface 実装
+      └─ data/passcode/KeystorePasscodeDataSource.kt   AES/GCM 鍵 + filesDir/passcode.bin
+  （domain/passcode/PasscodeHasher.kt が SHA-256(salt||PIN) を hex 化）
+MainActivity.kt
+  - ProcessLifecycleOwner.ON_START → PasscodeGate.lockIfEnabled()
+  - PasscodeStore.isEnabled() に応じて FLAG_SECURE を付け外し
+```
+
+**保護モデルと保存経路**
+
+```mermaid
+flowchart LR
+    PIN["入力 PIN<br/>(メモリ上のみ)"]
+    H["PasscodeHasher<br/>SHA-256(salt + PIN)"]
+    V["PasscodeVerifier<br/>{salt: hex, hash: hex}"]
+    IOS["Keychain<br/>kSecClassGenericPassword<br/>AccessibleAfterFirstUnlockThisDeviceOnly"]
+    AND["AndroidKeyStore 管理の<br/>AES/GCM-256 鍵"]
+    FILE["filesDir/passcode.bin<br/>(IV 12B + 暗号文 + 認証タグ)"]
+
+    PIN --> H --> V
+    V -->|iOS| IOS
+    V -->|Android| AND
+    AND -->|暗号化| FILE
+
+    classDef sensitive fill:#ffe5e5,stroke:#b4651e
+    classDef store fill:#e8f0d8,stroke:#336633
+    class PIN sensitive
+    class IOS,AND,FILE store
+```
+
+**観察できる状態変化** — 有効化後は次回起動とバックグラウンド復帰時に全画面カバー。
+6 桁一致で解除、誤入力はロック維持 + エラー文言、`isEnabled()` 遷移に応じて
+Android は `FLAG_SECURE` を同期、iOS は App スイッチャーに `PrivacyCurtain` を被せます。
+
+---
+
+### 6. 支出フォームの簡易レシート読み取り（日本語 OCR）
+
+**概要** — 支出モードの入力フォームから撮影済みレシートを 1 枚選び、端末内で OCR → 候補
+（日付・税込合計・店名）を表示。個別に「適用」「メモに」で反映。保存を押すまで明細は作らない。
+
+**iOS 実装スタック**
+
+```
+UI/Ledger/LedgerEntryFormView.swift           PhotosPicker を表示
+  └─ Data/Receipt/ReceiptRepository.swift     protocol / DefaultReceiptRepository
+      └─ Data/Receipt/VisionTextRecognizer.swift   Vision VNRecognizeTextRequest(ja-JP, .accurate)
+  （Domain/Receipt/ReceiptCandidate.swift の ReceiptCandidateExtractor.extract で
+     文字行 → 候補）
+```
+
+**Android 実装スタック**
+
+```
+ui/ledger/LedgerEntryFormDialog.kt            ActivityResultContracts.PickVisualMedia
+  └─ data/receipt/ReceiptRepository.kt        interface / DefaultReceiptRepository
+      └─ data/receipt/ReceiptOcr.kt           ReceiptTextRecognizer interface /
+                                               MlKitTextRecognizer（JapaneseTextRecognizerOptions）
+  （domain/receipt/ReceiptCandidate.kt の ReceiptCandidateExtractor.extract で
+     文字行 → 候補）
+```
+
+**責務分離** — 画像入力から候補カードまでを以下 3 段に分け、OS 固有部分と純粋ロジックを分離します。
+
+```mermaid
+flowchart LR
+    U["ユーザー"]
+    P["Photo Picker<br/>PhotosPicker / PickVisualMedia"]
+    R["TextRecognizer（DataSource）<br/>VisionTextRecognizer /<br/>MlKitTextRecognizer"]
+    E["ReceiptCandidateExtractor<br/>（共通ドメイン・純粋関数）"]
+    Repo["DefaultReceiptRepository<br/>（DataSource と Extractor を合成）"]
+    C["ReceiptCandidate<br/>（shopName? / date? / amount?）"]
+    Card["候補カード<br/>（適用 / メモに）"]
+
+    U --> P --> Repo
+    Repo --> R --> Repo
+    Repo --> E --> Repo
+    Repo --> C --> Card --> U
+
+    classDef os fill:#fdf2e9,stroke:#b4651e
+    classDef dom fill:#dbe8cc,stroke:#55904d
+    classDef ui fill:#e8f0d8,stroke:#336633
+    class P,R os
+    class E dom
+    class Card ui
+```
+
+**観察できる状態変化** — 認識行に `みどり商店 / 2027年4月3日 / 小計 1,091円 / 税込合計 1,200円 / お預り 2,000円 / お釣り 800円` を与えた場合、候補は **店名=みどり商店 / 日付=2027-04-03 / 合計=1,200円**（「小計」「お預り」「お釣り」は除外）。画像は端末外に出ません。
+
+---
+
+### 7. よくある疑問
+
+**Q. View の再評価や再コンポーズが起きても、同じ明細が二重に保存されないのはなぜか？**
+
+保存を発火するのは「保存」ボタンの `onTap` / `onClick` だけです。具体的には:
+
+- iOS `UI/Ledger/LedgerEntryFormView.swift` の `Button("保存", action: handleSave)`
+- Android `ui/ledger/LedgerEntryFormDialog.kt` の `confirmButton = { TextButton(onClick = { … }) }`
+
 View の再描画はただの再評価であり副作用を持ちません。
-合計や一覧の変化は、SwiftData の `@Query` と Room の `Flow` が **DB の変更を購読**した結果の読み出しで、保存の多重発火ではありません。
+合計や一覧の変化は、SwiftData の `@Query` と Room の `Flow` が **DB の変更を購読**した結果の読み出しで、
+保存の多重発火ではありません。ViewModel が `save` を 1 回呼ぶと Repository → DataSource への書き込みが 1 回走り、
+購読側の `Flow` / `@Query` が差分を自動配信し、集計関数が走り、UiState が差し替わって再描画されます。
 
 ## 進行中のマイルストーン
 
