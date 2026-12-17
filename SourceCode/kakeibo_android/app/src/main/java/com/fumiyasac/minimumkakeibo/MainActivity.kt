@@ -16,10 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.fumiyasac.minimumkakeibo.data.debug.FixtureSeeder
+import com.fumiyasac.minimumkakeibo.domain.ledger.MonthPeriod
 import com.fumiyasac.minimumkakeibo.ui.passcode.PasscodeGate
 import com.fumiyasac.minimumkakeibo.ui.passcode.PasscodeLockScreen
 import com.fumiyasac.minimumkakeibo.ui.root.RootScaffold
 import com.fumiyasac.minimumkakeibo.ui.theme.MinimumKakeiboTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private lateinit var gate: PasscodeGate
@@ -59,17 +64,33 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.auto(0, 0),
             navigationBarStyle = SystemBarStyle.auto(0, 0)
         )
-        gate = PasscodeGate((application as MinimumKakeiboApplication).container.passcodeStore)
+        val container = (application as MinimumKakeiboApplication).container
+        gate = PasscodeGate(container.passcodeStore)
         // 覗き見防止はパスコード有効時だけに限定（無効時は開発中もスクリーンショットが撮れる）
         syncSecureFlag()
         ProcessLifecycleOwner.get().lifecycle.addObserver(processObserver)
+
+        // 開発時のスクリーンショット収集用フィクスチャ投入:
+        //   adb shell am start -n com.fumiyasac.minimumkakeibo/.MainActivity --ez seed_fixture true
+        //
+        // 書き込みは IO ディスパッチャで実行してメインスレッドを塞がない。
+        // ViewModel は Repository の Flow を購読しているので、書き込みが完了次第 UI が更新される。
+        val seed = intent?.getBooleanExtra("seed_fixture", false) == true
+        val initialPeriod: MonthPeriod? = if (seed) {
+            CoroutineScope(Dispatchers.IO).launch {
+                FixtureSeeder.seed(container.ledgerRepository)
+            }
+            FixtureSeeder.initialPeriod
+        } else {
+            null
+        }
 
         setContent {
             MinimumKakeiboTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val state by gate.state.collectAsState()
                     Box(modifier = Modifier.fillMaxSize()) {
-                        RootScaffold()
+                        RootScaffold(initialPeriod = initialPeriod)
                         if (state is PasscodeGate.State.Locked) {
                             PasscodeLockScreen(
                                 state = state as PasscodeGate.State.Locked,

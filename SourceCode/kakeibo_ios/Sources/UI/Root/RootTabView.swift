@@ -3,11 +3,19 @@ import SwiftUI
 /// タブバー。TOP・カレンダー・グラフ・コラムの4画面。
 /// TOP・カレンダー・グラフは選択年月を共有する（M1 時点では TOP のみが選択月を変えられる）。
 struct RootTabView: View {
-    @State private var selectedPeriod: MonthPeriod = {
-        let cal = Calendar(identifier: .gregorian)
-        let comps = cal.dateComponents([.year, .month], from: Date())
-        return MonthPeriod(year: comps.year ?? 2027, month: comps.month ?? 1)
-    }()
+    @State private var selectedPeriod: MonthPeriod
+
+    /// `initialPeriod` を渡すと起動時の月をそれで固定できる（開発時の seed 用途）。
+    /// nil なら実行時点の年月を既定にする。
+    init(initialPeriod: MonthPeriod? = nil) {
+        if let initialPeriod {
+            _selectedPeriod = State(initialValue: initialPeriod)
+        } else {
+            let cal = Calendar(identifier: .gregorian)
+            let comps = cal.dateComponents([.year, .month], from: Date())
+            _selectedPeriod = State(initialValue: MonthPeriod(year: comps.year ?? 2027, month: comps.month ?? 1))
+        }
+    }
 
     var body: some View {
         TabView {

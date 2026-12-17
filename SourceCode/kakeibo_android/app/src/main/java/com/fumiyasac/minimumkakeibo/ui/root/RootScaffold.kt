@@ -42,9 +42,11 @@ private enum class RootTab(val label: String, val icon: ImageVector) {
  * タブ4画面の土台。TOP・カレンダー・グラフは選択年月を共有する（M1 では TOP のみ稼働）。
  */
 @Composable
-fun RootScaffold() {
-    val today = remember { LocalDate.now() }
-    var period by remember { mutableStateOf(MonthPeriod(today.year, today.monthValue)) }
+fun RootScaffold(initialPeriod: MonthPeriod? = null) {
+    val defaultPeriod = remember(initialPeriod) {
+        initialPeriod ?: LocalDate.now().let { MonthPeriod(it.year, it.monthValue) }
+    }
+    var period by remember { mutableStateOf(defaultPeriod) }
     var selected by remember { mutableStateOf(RootTab.TOP) }
 
     Scaffold(

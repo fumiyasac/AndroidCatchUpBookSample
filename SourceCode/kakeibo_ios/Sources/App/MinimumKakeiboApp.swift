@@ -5,6 +5,8 @@ import SwiftData
 struct MinimumKakeiboApp: App {
     private let modelContainer: ModelContainer
     private let ledgerRepository: any LedgerRepository
+    /// 初期月。通常は nil（＝起動時点の年月）だが、`--seed-fixture` 起動時は 2027 年 4 月に揃える。
+    private let initialPeriod: MonthPeriod?
     @State private var gate: PasscodeGate
     @Environment(\.scenePhase) private var scenePhase
 
@@ -21,7 +23,16 @@ struct MinimumKakeiboApp: App {
 
         // DataSource → Repository
         let ledgerDataSource = LedgerLocalDataSource(container: container)
-        self.ledgerRepository = SwiftDataLedgerRepository(dataSource: ledgerDataSource)
+        let repository = SwiftDataLedgerRepository(dataSource: ledgerDataSource)
+        self.ledgerRepository = repository
+
+        // 開発時のスクリーンショット収集用フィクスチャ投入（本番起動では何もしない）
+        if FixtureSeeder.isRequested {
+            FixtureSeeder.seed(into: repository)
+            self.initialPeriod = FixtureSeeder.initialPeriod
+        } else {
+            self.initialPeriod = nil
+        }
 
         let passcodeDataSource = KeychainPasscodeDataSource()
         let passcodeStore = KeychainPasscodeStore(dataSource: passcodeDataSource)
@@ -31,7 +42,7 @@ struct MinimumKakeiboApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
-                RootTabView()
+                RootTabView(initialPeriod: initialPeriod)
                     .environment(\.ledgerRepository, ledgerRepository)
                     .environment(gate)
                     .modelContainer(modelContainer)

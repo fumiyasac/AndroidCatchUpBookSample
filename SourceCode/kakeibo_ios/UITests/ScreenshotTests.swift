@@ -9,6 +9,8 @@ final class ScreenshotTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = true
         app = XCUIApplication()
+        // デバッグ用フィクスチャを投入して 2027 年 4 月を初期月にする
+        app.launchArguments += ["--seed-fixture"]
         app.launch()
     }
 
