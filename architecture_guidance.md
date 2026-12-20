@@ -9,29 +9,52 @@
 本サンプルの基本構成は **MVVM** です。ViewModel の下に Repository と DataSource を足した
 **4 層 MVVM（View / ViewModel / Repository / DataSource）** に、両 OS 共通の **ドメイン層** を組み合わせます。
 
-```
- ┌──────────────────────────────────────────────┐
- │ View (SwiftUI View / Composable)             │ ← 利用者の操作だけを扱う
- │  └─ ViewModel (@Observable / StateFlow)     │ ← 画面状態を保持し、下層に委譲する
- └──────────────────────────────────────────────┘
-                   │ Protocol / interface で注入
-                   ▼
- ┌──────────────────────────────────────────────┐
- │ Repository                                   │ ← 契約の抽象＋ドメイン型への「翻訳」
- └──────────────────────────────────────────────┘
-                   │ 具象クラスを注入
-                   ▼
- ┌──────────────────────────────────────────────┐
- │ DataSource (SwiftData / Room / URLSession等)│ ← 実際の DB・HTTP・OS API 呼び出し
- └──────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph PresentationLayer["プレゼンテーション層"]
+        direction TB
+        V["View<br/>SwiftUI View / Composable<br/><em>利用者の操作だけを扱う</em>"]
+        VM["ViewModel<br/>＠Observable / StateFlow&lt;UiState&gt;<br/><em>画面状態を保持し、下層に委譲する</em>"]
+    end
 
-   ─── 横断する「共通ドメイン」 ─────────────────
-   値型 (LedgerEntry, YearMonthDay, …) と
-   純粋関数 (LedgerAggregator, ExpenseCsvFormatter,
-   ColumnsSorter, ReceiptCandidateExtractor, …) を
-   すべての層から直接参照してよい。
-   ─────────────────────────────────────────
+    subgraph DataLayer["データ層"]
+        direction TB
+        R["Repository（interface + 実装）<br/><em>契約の抽象＋ドメイン型への『翻訳』</em>"]
+        DS["DataSource<br/>SwiftData / Room / URLSession / Retrofit /<br/>Keychain / Keystore / Vision / ML Kit<br/><em>端末 API への生 I/O に閉じる</em>"]
+    end
+
+    subgraph DomainLayer["共通ドメイン（OS 非依存）"]
+        direction LR
+        VT["値型<br/>LedgerEntry, YearMonthDay,<br/>MonthPeriod, …"]
+        PF["純粋関数<br/>LedgerAggregator, ExpenseCsvFormatter,<br/>ColumnsSorter, ReceiptCandidateExtractor, …"]
+    end
+
+    V --> VM
+    VM -- "Protocol / interface で注入" --> R
+    R -- "具象クラスを注入" --> DS
+
+    V -. "読む" .-> VT
+    VM -. "使う" .-> PF
+    R -. "変換して返す" .-> VT
+    DS -. "永続化型を扱う" .-> VT
+
+    FIX["ledger-test-cases.json<br/>両 OS のテストが参照する唯一の正解表"]
+    PF -. "期待値と照合" .-> FIX
+
+    classDef pres fill:#e8f0d8,stroke:#336633,color:#1c1f18
+    classDef data fill:#fdf2e9,stroke:#b4651e,color:#1c1f18
+    classDef dom  fill:#dbe8cc,stroke:#55904d,color:#1c1f18
+    classDef fix  fill:#f5f5dc,stroke:#8b7355,color:#1c1f18
+    class V,VM pres
+    class R,DS data
+    class VT,PF dom
+    class FIX fix
 ```
+
+- **実線の下向き矢印** は実行時の依存方向で、上の層は下の層の抽象にのみ依存します。
+- **点線の矢印** は共通ドメインへの参照で、どの層からも直接 import してよい値型・純粋関数です。
+- 共通ドメインの関数は `SourceCode/ledger-test-cases.json` の期待値と単体テストで照合され、
+  iOS と Android で同じ入力に対して同じ結果になることが継続的に保証されます。
 
 ### 各層の責務
 
