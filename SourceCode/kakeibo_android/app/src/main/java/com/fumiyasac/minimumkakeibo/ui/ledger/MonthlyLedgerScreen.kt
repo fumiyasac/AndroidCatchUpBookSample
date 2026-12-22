@@ -70,15 +70,11 @@ fun MonthlyLedgerScreen(
     val repository = (context.applicationContext as MinimumKakeiboApplication).container.ledgerRepository
 
     val viewModel: MonthlyLedgerViewModel = viewModel(
-        factory = MonthlyLedgerViewModelFactory(repository, period)
+        factory = MonthlyLedgerViewModelFactory(repository)
     )
 
-    // TOP 側の月切替を他タブへも反映する。
-    val vmPeriod by viewModel.period.collectAsStateWithLifecycle()
-    LaunchedEffect(vmPeriod) { if (vmPeriod != period) onPeriodChange(vmPeriod) }
-    LaunchedEffect(period) {
-        if (period != vmPeriod) viewModel.selectMonth(period.year, period.month)
-    }
+    // period は親 (RootScaffold) の単一ソース。VM は bind で受け取るだけ。
+    LaunchedEffect(period) { viewModel.bind(period) }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showingForm by remember { mutableStateOf(false) }
@@ -133,8 +129,8 @@ fun MonthlyLedgerScreen(
 
                 is MonthlyLedgerUiState.Loaded -> LoadedContent(
                     summary = state.summary,
-                    onPrev = { viewModel.moveToPreviousMonth() },
-                    onNext = { viewModel.moveToNextMonth() },
+                    onPrev = { onPeriodChange(period.previous()) },
+                    onNext = { onPeriodChange(period.next()) },
                     onEdit = { editing = it; showingForm = true },
                     onRequestDelete = { pendingDelete = it }
                 )
@@ -144,7 +140,7 @@ fun MonthlyLedgerScreen(
 
     if (showingForm) {
         LedgerEntryFormDialog(
-            initialDate = vmPeriod.startInclusive,
+            initialDate = period.startInclusive,
             editing = editing,
             onDismiss = { showingForm = false },
             onSave = { viewModel.save(it); showingForm = false }
@@ -294,10 +290,9 @@ private fun EntryRow(entry: LedgerEntry, onClick: () -> Unit, onLongClick: () ->
 
 /** 画面で生成する ViewModel 用のファクトリ。 */
 class MonthlyLedgerViewModelFactory(
-    private val repository: LedgerRepository,
-    private val initialPeriod: MonthPeriod
+    private val repository: LedgerRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T =
-        MonthlyLedgerViewModel(repository, initialPeriod) as T
+        MonthlyLedgerViewModel(repository) as T
 }

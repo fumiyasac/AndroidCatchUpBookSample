@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -26,18 +27,18 @@ sealed interface CalendarUiState {
 
 /**
  * 月別家計簿カレンダー画面の ViewModel。
- * 日→明細の束ねは CalendarAggregator に閉じ、42マスのグリッド化は Composable 側で担う。
+ *
+ * period は外から [bind] で与える単一ソース方式。VM 内部に period の MutableState を持たない。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalendarViewModel(
-    private val repository: LedgerRepository,
-    initialPeriod: MonthPeriod
+    private val repository: LedgerRepository
 ) : ViewModel() {
 
-    private val _period = MutableStateFlow(initialPeriod)
-    val period: StateFlow<MonthPeriod> = _period
+    private val _period = MutableStateFlow<MonthPeriod?>(null)
 
     val uiState: StateFlow<CalendarUiState> = _period
+        .filterNotNull()
         .flatMapLatest { p ->
             repository.observeMonth(p).map { entries ->
                 val days = CalendarAggregator.byDay(entries, p)
@@ -51,12 +52,9 @@ class CalendarViewModel(
             initialValue = CalendarUiState.Loading
         )
 
-    fun selectMonth(year: Int, month: Int) {
-        _period.value = MonthPeriod(year, month)
+    fun bind(period: MonthPeriod) {
+        if (_period.value != period) _period.value = period
     }
-
-    fun moveToPreviousMonth() { _period.value = _period.value.previous() }
-    fun moveToNextMonth() { _period.value = _period.value.next() }
 
     fun save(entry: LedgerEntry) { viewModelScope.launch { repository.upsert(entry) } }
     fun delete(id: String) { viewModelScope.launch { repository.delete(id) } }

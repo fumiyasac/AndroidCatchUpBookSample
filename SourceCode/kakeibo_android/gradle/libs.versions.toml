@@ -1,5 +1,6 @@
 [versions]
-agp = "8.5.2"
+# AGP は compileSdk 36 を公式サポートする 8.9 以上を使う（Google Play の 2025 以降要件）
+agp = "8.9.1"
 kotlin = "2.0.21"
 ksp = "2.0.21-1.0.25"
 coreKtx = "1.13.1"

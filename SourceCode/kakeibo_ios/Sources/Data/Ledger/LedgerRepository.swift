@@ -20,6 +20,13 @@ protocol LedgerRepository: AnyObject {
     func delete(id: String) throws
 }
 
+extension Notification.Name {
+    /// 明細 (`LedgerEntry`) が追加・更新・削除されたことを示す通知。
+    /// 各タブの View / ViewModel はこの通知を購読して自分の月を reload することで、
+    /// TOP で編集した結果がカレンダー・グラフにも即時反映される。
+    static let ledgerDidChange = Notification.Name("com.fumiyasac.minimumkakeibo.ledgerDidChange")
+}
+
 /// SwiftData を使った本番実装。`LedgerLocalDataSource` に I/O を委譲し、
 /// 永続化モデル→ドメイン Entity の変換だけをここで行う。
 @MainActor
@@ -45,10 +52,12 @@ final class SwiftDataLedgerRepository: LedgerRepository {
 
     func upsert(_ entry: LedgerEntry) throws {
         try dataSource.upsert(from: entry)
+        NotificationCenter.default.post(name: .ledgerDidChange, object: self)
     }
 
     func delete(id: String) throws {
         try dataSource.delete(id: id)
+        NotificationCenter.default.post(name: .ledgerDidChange, object: self)
     }
 }
 
@@ -73,9 +82,15 @@ final class InMemoryLedgerRepository: LedgerRepository {
         try loadAll().filter { period.contains($0.date) }
     }
 
-    func upsert(_ entry: LedgerEntry) throws { storage[entry.id] = entry }
+    func upsert(_ entry: LedgerEntry) throws {
+        storage[entry.id] = entry
+        NotificationCenter.default.post(name: .ledgerDidChange, object: self)
+    }
 
-    func delete(id: String) throws { storage.removeValue(forKey: id) }
+    func delete(id: String) throws {
+        storage.removeValue(forKey: id)
+        NotificationCenter.default.post(name: .ledgerDidChange, object: self)
+    }
 }
 
 /// SwiftUI の Environment 経由で ViewModel に注入する。

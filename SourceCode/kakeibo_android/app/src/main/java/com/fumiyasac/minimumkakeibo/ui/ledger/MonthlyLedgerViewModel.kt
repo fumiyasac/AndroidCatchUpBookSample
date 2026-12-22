@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -26,18 +27,20 @@ sealed interface MonthlyLedgerUiState {
 
 /**
  * 収入＆支出 TOP 画面の ViewModel。
- * DB の呼び出しや集計は Repository / LedgerAggregator に閉じ、Composable からは呼ばない。
+ *
+ * **period（選択月）は外から与える**。
+ * RootScaffold が period を単一ソースとして所有し、画面構築のたびに [bind] で流し込む。
+ * ViewModel 内部に period の MutableState を持たないので、タブ間で値が ping-pong しない。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MonthlyLedgerViewModel(
-    private val repository: LedgerRepository,
-    initialPeriod: MonthPeriod
+    private val repository: LedgerRepository
 ) : ViewModel() {
 
-    private val _period = MutableStateFlow(initialPeriod)
-    val period: StateFlow<MonthPeriod> = _period
+    private val _period = MutableStateFlow<MonthPeriod?>(null)
 
     val uiState: StateFlow<MonthlyLedgerUiState> = _period
+        .filterNotNull()
         .flatMapLatest { p ->
             repository.observeMonth(p).map { entries ->
                 MonthlyLedgerUiState.Loaded(LedgerAggregator.summarize(entries, p)) as MonthlyLedgerUiState
@@ -50,16 +53,9 @@ class MonthlyLedgerViewModel(
             initialValue = MonthlyLedgerUiState.Loading
         )
 
-    fun selectMonth(year: Int, month: Int) {
-        _period.value = MonthPeriod(year, month)
-    }
-
-    fun moveToPreviousMonth() {
-        _period.value = _period.value.previous()
-    }
-
-    fun moveToNextMonth() {
-        _period.value = _period.value.next()
+    /** Composable 側で period が変わるたびに呼ぶ。同値なら何もしない。 */
+    fun bind(period: MonthPeriod) {
+        if (_period.value != period) _period.value = period
     }
 
     fun save(entry: LedgerEntry) {

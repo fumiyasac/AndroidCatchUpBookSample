@@ -31,7 +31,7 @@ class CalendarViewModelTest {
     fun `4月を開くと3日分の日別集計が期待値に一致する`() = runTest(dispatcher) {
         val fixture = TestCaseLoader.load()
         val repository = InMemoryLedgerRepository(fixture.seedEntries.map { it.toDomain() })
-        val vm = CalendarViewModel(repository, MonthPeriod(2027, 4))
+        val vm = CalendarViewModel(repository).apply { bind(MonthPeriod(2027, 4)) }
 
         vm.uiState.test {
             val loaded = awaitLoaded(this)
@@ -51,7 +51,7 @@ class CalendarViewModelTest {
     fun `byDate は明細のある日を引ける_ない日はnull`() = runTest(dispatcher) {
         val fixture = TestCaseLoader.load()
         val repository = InMemoryLedgerRepository(fixture.seedEntries.map { it.toDomain() })
-        val vm = CalendarViewModel(repository, MonthPeriod(2027, 4))
+        val vm = CalendarViewModel(repository).apply { bind(MonthPeriod(2027, 4)) }
 
         vm.uiState.test {
             val loaded = awaitLoaded(this)

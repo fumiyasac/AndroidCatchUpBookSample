@@ -36,7 +36,7 @@ class MonthlyLedgerViewModelTest {
         val repository = InMemoryLedgerRepository(fixture.seedEntries.map { it.toDomain() })
         val case4 = fixture.cases.aprilMonthlySummary
 
-        val vm = MonthlyLedgerViewModel(repository, MonthPeriod(case4.year, case4.month))
+        val vm = MonthlyLedgerViewModel(repository).apply { bind(MonthPeriod(case4.year, case4.month)) }
         vm.uiState.test {
             // 最初に Loading、続いて Loaded が流れてくる。Loaded まで待つ。
             var loaded: MonthlyLedgerUiState.Loaded? = null
@@ -63,7 +63,7 @@ class MonthlyLedgerViewModelTest {
     fun `4月3日の交通費を600円に編集すると合計と差額が更新され_削除でさらに減る`() = runTest(dispatcher) {
         val fixture = TestCaseLoader.load()
         val repository = InMemoryLedgerRepository(fixture.seedEntries.map { it.toDomain() })
-        val vm = MonthlyLedgerViewModel(repository, MonthPeriod(2027, 4))
+        val vm = MonthlyLedgerViewModel(repository).apply { bind(MonthPeriod(2027, 4)) }
 
         vm.uiState.test {
             // Loaded になるまで待機
@@ -107,7 +107,7 @@ class MonthlyLedgerViewModelTest {
         val fixture = TestCaseLoader.load()
         val b = fixture.cases.monthBoundary
         val repository = InMemoryLedgerRepository(fixture.seedEntries.map { it.toDomain() })
-        val vm = MonthlyLedgerViewModel(repository, MonthPeriod(b.year, b.month))
+        val vm = MonthlyLedgerViewModel(repository).apply { bind(MonthPeriod(b.year, b.month)) }
 
         vm.uiState.test {
             val summary = awaitLoaded().summary
@@ -122,7 +122,7 @@ class MonthlyLedgerViewModelTest {
     fun `空の月は0件の集計を返す`() = runTest(dispatcher) {
         val fixture = TestCaseLoader.load()
         val repository = InMemoryLedgerRepository(fixture.seedEntries.map { it.toDomain() })
-        val vm = MonthlyLedgerViewModel(repository, MonthPeriod(2027, 2))
+        val vm = MonthlyLedgerViewModel(repository).apply { bind(MonthPeriod(2027, 2)) }
         vm.uiState.test {
             val summary = awaitLoaded().summary
             assertEquals(0L, summary.incomeTotal)

@@ -75,6 +75,10 @@ struct MonthlyLedgerView: View {
         .onChange(of: period) { _, newValue in
             viewModel?.selectMonth(year: newValue.year, month: newValue.month)
         }
+        // 他タブでの upsert/delete も含む全変更を購読して合計・一覧を自動更新する。
+        .onReceive(NotificationCenter.default.publisher(for: .ledgerDidChange)) { _ in
+            viewModel?.reload()
+        }
     }
 
     @ViewBuilder

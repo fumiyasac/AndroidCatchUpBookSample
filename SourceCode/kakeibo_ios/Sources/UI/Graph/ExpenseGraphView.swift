@@ -54,6 +54,9 @@ struct ExpenseGraphView: View {
         .onChange(of: period) { _, newValue in
             viewModel?.selectMonth(year: newValue.year, month: newValue.month)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .ledgerDidChange)) { _ in
+            viewModel?.reload()
+        }
     }
 
     @ViewBuilder

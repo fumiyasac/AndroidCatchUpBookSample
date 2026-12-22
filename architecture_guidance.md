@@ -217,8 +217,10 @@ ui/
 - UiState は常に 3〜4 状態を持ちます：
   `Loading` / `Loaded(summary)` / `Empty`（コラムのみ）/ `Failed(message)`。
 - 書き込み系メソッド（`save` / `delete` / `reload`）は ViewModel に閉じ、View からの呼び出しのみを受け付けます。
-  View の再評価・再コンポーズで二重発火しないのは、「保存ボタンの `onTap` / `onClick` だけが呼ぶ」から、
-  と「集計は Flow / @Query の購読結果から都度計算する」からです。
+  View の再評価・再コンポーズで二重発火しないのは、「保存ボタンの `onTap` / `onClick` だけが書き込みを呼ぶ」からです。
+  集計は購読の結果として計算されます:
+  - **Android**: Room DAO の `Flow<List<Entity>>` が差分を emit → `MutableStateFlow` 経由で UiState が更新
+  - **iOS**: `SwiftDataLedgerRepository.upsert` / `delete` が `NotificationCenter` に `.ledgerDidChange` を post し、各タブ View の `.onReceive` が `viewModel.reload()` を呼ぶ
 
 ## 4. 共通ドメインの“唯一の入口”
 

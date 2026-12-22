@@ -64,12 +64,11 @@ fun CalendarScreen(
     val repository = (context.applicationContext as MinimumKakeiboApplication).container.ledgerRepository
 
     val viewModel: CalendarViewModel = viewModel(
-        factory = CalendarViewModelFactory(repository, period)
+        factory = CalendarViewModelFactory(repository)
     )
 
-    val vmPeriod by viewModel.period.collectAsStateWithLifecycle()
-    LaunchedEffect(vmPeriod) { if (vmPeriod != period) onPeriodChange(vmPeriod) }
-    LaunchedEffect(period) { if (period != vmPeriod) viewModel.selectMonth(period.year, period.month) }
+    // period は親 (RootScaffold) の単一ソース。VM は bind で受け取るだけ。
+    LaunchedEffect(period) { viewModel.bind(period) }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedDate: YearMonthDay? by remember { mutableStateOf(null) }
@@ -99,10 +98,10 @@ fun CalendarScreen(
                 is CalendarUiState.Failed -> Text(state.message, modifier = Modifier.padding(16.dp))
 
                 is CalendarUiState.Loaded -> CalendarContent(
-                    period = vmPeriod,
+                    period = period,
                     byDate = state.byDate,
-                    onPrev = { viewModel.moveToPreviousMonth() },
-                    onNext = { viewModel.moveToNextMonth() },
+                    onPrev = { onPeriodChange(period.previous()) },
+                    onNext = { onPeriodChange(period.next()) },
                     onCellTap = { selectedDate = it }
                 )
             }
@@ -134,7 +133,7 @@ fun CalendarScreen(
 
     if (showingForm) {
         LedgerEntryFormDialog(
-            initialDate = pendingInitialDate ?: vmPeriod.startInclusive,
+            initialDate = pendingInitialDate ?: period.startInclusive,
             editing = editing,
             onDismiss = { showingForm = false },
             onSave = { viewModel.save(it); showingForm = false }
@@ -253,10 +252,9 @@ private fun DayCell(
 }
 
 class CalendarViewModelFactory(
-    private val repository: LedgerRepository,
-    private val initialPeriod: MonthPeriod
+    private val repository: LedgerRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T =
-        CalendarViewModel(repository, initialPeriod) as T
+        CalendarViewModel(repository) as T
 }

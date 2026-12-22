@@ -69,12 +69,11 @@ fun ExpenseGraphScreen(
     val repository = (context.applicationContext as MinimumKakeiboApplication).container.ledgerRepository
 
     val viewModel: ExpenseGraphViewModel = viewModel(
-        factory = ExpenseGraphViewModelFactory(repository, period)
+        factory = ExpenseGraphViewModelFactory(repository)
     )
 
-    val vmPeriod by viewModel.period.collectAsStateWithLifecycle()
-    LaunchedEffect(vmPeriod) { if (vmPeriod != period) onPeriodChange(vmPeriod) }
-    LaunchedEffect(period) { if (period != vmPeriod) viewModel.selectMonth(period.year, period.month) }
+    // period は親 (RootScaffold) の単一ソース。VM は bind で受け取るだけ。
+    LaunchedEffect(period) { viewModel.bind(period) }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var menuExpanded by remember { mutableStateOf(false) }
@@ -141,10 +140,10 @@ fun ExpenseGraphScreen(
                 ) { CircularProgressIndicator() }
                 is ExpenseGraphUiState.Failed -> Text(state.message, modifier = Modifier.padding(16.dp))
                 is ExpenseGraphUiState.Loaded -> GraphContent(
-                    period = vmPeriod,
+                    period = period,
                     breakdown = state.breakdown,
-                    onPrev = { viewModel.moveToPreviousMonth() },
-                    onNext = { viewModel.moveToNextMonth() }
+                    onPrev = { onPeriodChange(period.previous()) },
+                    onNext = { onPeriodChange(period.next()) }
                 )
             }
         }
@@ -259,10 +258,9 @@ private fun BreakdownList(breakdown: ExpenseBreakdown) {
 }
 
 class ExpenseGraphViewModelFactory(
-    private val repository: LedgerRepository,
-    private val initialPeriod: MonthPeriod
+    private val repository: LedgerRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T =
-        ExpenseGraphViewModel(repository, initialPeriod) as T
+        ExpenseGraphViewModel(repository) as T
 }

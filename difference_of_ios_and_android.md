@@ -26,7 +26,9 @@ Repository が DataSource を受け取って組み立てるのは **Composition 
 | DataSource（Passcode） | `KeychainPasscodeDataSource`（Keychain SecItem の生 I/O） | `KeystorePasscodeDataSource`（AES/GCM + filesDir の生 I/O） |
 | DataSource（Receipt） | `VisionTextRecognizer`（Vision OCR） | `MlKitTextRecognizer`（ML Kit JA） |
 | 非同期 | Swift Concurrency（`async/await`、`Task`） | `viewModelScope` + Kotlin Coroutines |
-| 端末 DB | SwiftData（`@Model`, `@Query`, `ModelContext`） | Room（`@Entity`, `@Dao`, `@Database`） |
+| 端末 DB | SwiftData（`@Model`, `ModelContext`, `FetchDescriptor`） | Room（`@Entity`, `@Dao`, `@Database`） |
+| 変更の配信 | `NotificationCenter` の `.ledgerDidChange` を Repository が post、View が `.onReceive` で `reload()` | Room DAO が返す `Flow<List<Entity>>` が差分を自動 emit、`StateFlow<UiState>` に流し込む |
+| アプリ切替画面の目隠し | `scenePhase == .inactive` に `PrivacyCurtain` を上書き | パスコード有効時のみ `FLAG_SECURE` を付与 |
 | 通信 | `URLSession` + `Decodable` | Retrofit + kotlinx.serialization |
 | ファイル保存 | `fileExporter(.commaSeparatedText)` + `FileDocument` | `ActivityResultContracts.CreateDocument("text/csv")` + `ContentResolver` |
 | PDF 組版 | `UIGraphicsPDFRenderer` + `NSAttributedString` | `android.graphics.pdf.PdfDocument` + `StaticLayout` |
@@ -34,7 +36,6 @@ Repository が DataSource を受け取って組み立てるのは **Composition 
 | 画像選択 | SwiftUI `PhotosPicker` + `PhotosUI` | `ActivityResultContracts.PickVisualMedia(ImageOnly)` |
 | OCR（日本語） | Vision `VNRecognizeTextRequest(recognitionLanguages: ["ja-JP", "en-US"], .accurate)` | ML Kit `JapaneseTextRecognizerOptions`（on-device, モデル同梱） |
 | パスコード保管 | Keychain（`kSecClassGenericPassword` + `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`） | AndroidKeyStore で AES/GCM-256 鍵を生成し、`filesDir/passcode.bin` を暗号化 |
-| アプリ切替画面の目隠し | `scenePhase == .inactive` に `PrivacyCurtain` を上書き | `window.setFlags(FLAG_SECURE, FLAG_SECURE)` |
 | ロック復帰トリガ | `scenePhase == .background` → `gate.lockIfEnabled()` | `ProcessLifecycleOwner.ON_START` → `gate.lockIfEnabled()` |
 | DI | `.environment(\.ledgerRepository, …)` / `.environment(gate)` | `MinimumKakeiboApplication.container`（手書き Composition Root） |
 

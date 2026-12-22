@@ -388,9 +388,10 @@ iOS / Android 固有の違いは [`difference_of_ios_and_android.md`](difference
 | iOS Deployment Target | 17.0（ローカル検証は iPhone 17 Pro / iOS 26.x Simulator） |
 | XcodeGen | 2.49.1 |
 | Android Studio | Narwhal 以降 |
-| Android SDK | compileSdk 35 / minSdk 26 |
+| Android SDK | compileSdk 36 / targetSdk 36 / minSdk 26（Google Play の 2025 以降要件に合わせて 36） |
 | Kotlin | 2.0.x |
-| AGP | 8.5.2 |
+| AGP | 8.9.1 |
+| Gradle | 8.11.1 |
 | JDK | 17 (Temurin) |
 | Node.js | 22.x |
 | npm | 10.x |
@@ -497,7 +498,8 @@ sequenceDiagram
     VM->>Repo: upsert(entry)
     Repo->>DS: 変換後に書き込み
     DS-->>Repo: 書き込み完了
-    DS-->>Other: Flow / @Query が変更を通知
+    Note over Repo,Other: iOS: NotificationCenter に .ledgerDidChange を post<br/>Android: Room DAO の Flow<List<Entity>> が差分 emit
+    Repo-->>Other: 変更の通知
     Other->>Repo: loadMonth / observeMonth
     Repo-->>Other: [LedgerEntry]（ドメイン型）
     Other->>Domain: summarize / byDay / breakdown
@@ -813,9 +815,12 @@ flowchart LR
 - Android `ui/ledger/LedgerEntryFormDialog.kt` の `confirmButton = { TextButton(onClick = { … }) }`
 
 View の再描画はただの再評価であり副作用を持ちません。
-合計や一覧の変化は、SwiftData の `@Query` と Room の `Flow` が **DB の変更を購読**した結果の読み出しで、
-保存の多重発火ではありません。ViewModel が `save` を 1 回呼ぶと Repository → DataSource への書き込みが 1 回走り、
-購読側の `Flow` / `@Query` が差分を自動配信し、集計関数が走り、UiState が差し替わって再描画されます。
+ViewModel が `save` を 1 回呼ぶと Repository → DataSource への書き込みが 1 回走り、そのあと次の仕組みで購読側が反応します:
+
+- **Android**: Room DAO が返す `Flow<List<LedgerEntryEntity>>` が差分を自動 emit → `MonthlyLedger` / `Calendar` / `ExpenseGraph` 各 ViewModel の `StateFlow<UiState>` が更新 → Compose が再コンポーズ。
+- **iOS**: `SwiftDataLedgerRepository.upsert` / `delete` が `NotificationCenter.default.post(name: .ledgerDidChange)` を発行 → 各タブ View の `.onReceive(…)` が `viewModel.reload()` を呼び、`loadMonth` → 集計 → UiState 更新。
+
+どちらも **発火元は 1 回の save**で、再描画は購読の結果です。View 側のボタン タップから発火する以外に書き込みが起きないので多重保存にはなりません。
 
 ## 進行中のマイルストーン
 
@@ -836,7 +841,7 @@ View の再描画はただの再評価であり副作用を持ちません。
 | ジョブ | ランナー | 内容 |
 | --- | --- | --- |
 | `backend` | `ubuntu-latest` | Node.js 22 で `npm ci` → `npm run typecheck` → `npm run build:db` → 生成 `db.json` の記事数が 5 件かを確認 |
-| `android` | `ubuntu-latest` | JDK 17 (Temurin) + `android-actions/setup-android` で SDK 35 を導入、Gradle キャッシュ付きで `./gradlew testDebugUnitTest assembleDebug` |
+| `android` | `ubuntu-latest` | JDK 17 (Temurin) + `android-actions/setup-android` で SDK 36 を導入、Gradle キャッシュ付きで `./gradlew testDebugUnitTest assembleDebug` |
 | `ios`     | `macos-latest` | `maxim-lobanov/setup-xcode@v1` で `latest-stable` Xcode を選択、`brew install xcodegen` → `xcodegen generate` → `xcrun simctl` で利用可能な iPhone Simulator の UDID を1つ選び `xcodebuild test` |
 
 - 連続プッシュ時は `concurrency` で古い実行を自動キャンセル。
