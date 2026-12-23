@@ -637,18 +637,23 @@ CSV は 3 行 `expenses-2027-04.csv`、PDF は A4 縦 1 ページで同じ 3 件
 
 ### 4. ミニコラム一覧
 
-**概要** — `kakeibo_backend`（JSON Server）から 5 記事を取得。
-`Loading` / `Loaded` / `Empty` / `Failed` の 4 状態を区別し、失敗時は「再試行」で復帰。
+**概要** — `kakeibo_backend`（JSON Server）から 5 記事を取得し、
+HTTP が失敗した場合はアプリにバンドルした `mock-columns.json` へ無音で切り替えます。
+`Loading` / `Loaded` / `Empty` / `Failed` の 4 状態を区別し、失敗時は「再試行」で復帰可能。
 
 **iOS 実装スタック**
 
 ```
 UI/Columns/ColumnsListView.swift               View（List + NavigationStack 詳細）
   └─ UI/Columns/ColumnsViewModel.swift          @Observable
-      └─ Data/Columns/ColumnsRepository.swift   protocol / HttpColumnsRepository
-          └─ Data/Columns/ColumnsHttpDataSource.swift   URLSession + Decodable
+      └─ Data/Columns/ColumnsRepository.swift                protocol + Environment キー
+          ├─ Data/Columns/FallbackColumnsRepository.swift    Primary 失敗時に Fallback に切替
+          ├─ Data/Columns/HttpColumnsRepository (Primary)
+          │    └─ Data/Columns/ColumnsHttpDataSource.swift   URLSession（timeout 3秒）+ Decodable
+          └─ Data/Columns/BundledColumnsRepository (Fallback)
+               └─ Bundle.main の mock-columns.json を読み込む
   （Domain/Columns/SavingColumn.swift の ColumnsSorter.sortedForDisplay で並び替え、
-     Repository 側で呼ぶ）
+     各 Repository 側で呼ぶ）
 ```
 
 **Android 実装スタック**
@@ -656,28 +661,59 @@ UI/Columns/ColumnsListView.swift               View（List + NavigationStack 詳
 ```
 ui/columns/ColumnsScreen.kt                    Composable（LazyColumn + AlertDialog 詳細）
   └─ ui/columns/ColumnsViewModel.kt             StateFlow<ColumnsUiState>
-      └─ data/columns/ColumnsRepository.kt      interface / RetrofitColumnsRepository
-          └─ data/columns/ColumnsHttpDataSource.kt     Retrofit + kotlinx.serialization
-          └─ data/columns/ColumnsApi.kt                Retrofit interface
+      └─ data/columns/ColumnsRepository.kt                  interface
+          ├─ data/columns/FallbackColumnsRepository.kt      Primary 失敗時に Fallback に切替
+          ├─ data/columns/RetrofitColumnsRepository (Primary)
+          │    └─ data/columns/ColumnsHttpDataSource.kt     Retrofit + OkHttp（timeout 3秒）
+          │    └─ data/columns/ColumnsApi.kt                Retrofit interface
+          └─ data/columns/BundledColumnsRepository (Fallback)
+               └─ data/columns/BundledColumnsDataSource.kt  assets/mock-columns.json を読み込む
   （domain/columns/SavingColumn.kt の ColumnsSorter.sortedForDisplay で並び替え）
 ```
 
-**UiState 遷移**
+**モックデータの単一ソース**
+
+```mermaid
+flowchart LR
+    SRC["kakeibo_backend/src/columns.ts<br/>(5 件の記事データ)"]
+    GEN["generate-db.ts (npm run build:db)"]
+    DB["kakeibo_backend/db.json<br/>JSON Server 用"]
+    MOCK["SourceCode/mock-columns.json<br/>配列形式（Git 管理）"]
+    IOS["iOS: Bundle.main<br/>(XcodeGen で resources に追加)"]
+    AND["Android: assets/mock-columns.json<br/>(Gradle Copy タスクで取り込み)"]
+
+    SRC --> GEN
+    GEN --> DB
+    GEN --> MOCK
+    MOCK --> IOS
+    MOCK --> AND
+
+    classDef src fill:#e8f0d8,stroke:#336633
+    classDef gen fill:#fdf2e9,stroke:#b4651e
+    classDef bundle fill:#dbe8cc,stroke:#55904d
+    class SRC,MOCK src
+    class GEN gen
+    class DB,IOS,AND bundle
+```
+
+**UiState と Fallback 挙動**
 
 ```mermaid
 stateDiagram-v2
     [*] --> Loading : 画面表示 / reload()
-    Loading --> Loaded : fetchColumns 成功 (件数 > 0)
-    Loading --> Empty  : fetchColumns 成功 (件数 == 0)
-    Loading --> Failed : ネットワーク / 404 / 5xx
+    Loading --> Loaded : Primary 成功 または Fallback 成功
+    Loading --> Empty  : fetchColumns が空配列
+    Loading --> Failed : Primary 失敗 かつ Fallback も失敗
     Failed  --> Loading : ユーザーが「再試行」をタップ
     Loaded  --> Loading : Pull-to-refresh / 画面再表示
     Empty   --> Loading : ユーザーが「再読み込み」をタップ
 ```
 
-**観察できる状態変化** — 一覧の並びは公開日降順 → ID 昇順。期待順は
-`["C001", "C002", "C003", "C004", "C005"]` で、サーバ返却が順不同でも Repository 側で
-再ソートします。
+**観察できる状態変化** — 一覧の並びは公開日降順 → ID 昇順、期待順は
+`["C001", "C002", "C003", "C004", "C005"]`。Simulator / Emulator で backend を
+起動した状態なら HTTP が成功して Primary の結果を、backend 未起動の実機なら
+HTTP が 3 秒で打ち切られ Fallback の `mock-columns.json` を返します。利用者には
+どちらでも 5 記事が表示され、`Failed` に遷移するのは両方失敗した場合だけです。
 
 **開発ビルドのみの平文 HTTP 許可**
 

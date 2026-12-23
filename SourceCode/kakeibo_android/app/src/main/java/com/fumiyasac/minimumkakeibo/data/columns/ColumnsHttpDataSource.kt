@@ -7,6 +7,7 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.util.concurrent.TimeUnit
 
 /**
  * コラム API への**生の HTTP アクセスだけ**を担う DataSource。
@@ -16,6 +17,8 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
  *
  * - Android Emulator から kakeibo_backend に当てる既定ベースURLは `http://10.0.2.2:3000/`
  *   （Emulator 側から見た開発機の loopback。実機は LAN IP に差し替える）
+ * - backend が立っていない実機では `FallbackColumnsRepository` が BundledColumnsRepository に
+ *   切り替える。HTTP の待ち時間が長いと UX を悪化させるので接続・読み取りとも 3 秒で打ち切る。
  */
 class ColumnsHttpDataSource(baseUrl: String = "http://10.0.2.2:3000/") {
 
@@ -23,6 +26,9 @@ class ColumnsHttpDataSource(baseUrl: String = "http://10.0.2.2:3000/") {
 
     init {
         val client = OkHttpClient.Builder()
+            .connectTimeout(3, TimeUnit.SECONDS)
+            .readTimeout(3, TimeUnit.SECONDS)
+            .callTimeout(5, TimeUnit.SECONDS)
             .addInterceptor(HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.BASIC
             })

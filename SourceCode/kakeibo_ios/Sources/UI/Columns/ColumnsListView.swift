@@ -1,7 +1,10 @@
 import SwiftUI
 
 /// ミニコラム一覧画面。読み込み中・0件・失敗・成功の4状態を区別する。
+/// Repository は Composition Root（`MinimumKakeiboApp`）で合成された
+/// `FallbackColumnsRepository` が Environment 経由で届く。
 struct ColumnsListView: View {
+    @Environment(\.columnsRepository) private var repository
     @State private var viewModel: ColumnsViewModel?
 
     var body: some View {
@@ -16,9 +19,8 @@ struct ColumnsListView: View {
             .background(OliveGreen.background)
             .navigationTitle("ミニコラム")
             .task {
-                if viewModel == nil {
-                    let base = URL(string: "http://127.0.0.1:3000")!
-                    viewModel = ColumnsViewModel(repository: HttpColumnsRepository(baseURL: base))
+                if viewModel == nil, let repository {
+                    viewModel = ColumnsViewModel(repository: repository)
                     await viewModel?.reload()
                 }
             }

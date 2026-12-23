@@ -15,10 +15,19 @@ function sortedColumns(input: SavingColumn[]): SavingColumn[] {
 }
 
 function main(): void {
-  const db = { columns: sortedColumns(columns) };
-  const outPath = join(__dirname, "..", "db.json");
-  writeFileSync(outPath, JSON.stringify(db, null, 2) + "\n", "utf8");
-  console.log(`[kakeibo_backend] wrote ${db.columns.length} columns to ${outPath}`);
+  const ordered = sortedColumns(columns);
+
+  // 1) JSON Server 用の db.json（json-server はこのスキーマを期待する）
+  const dbPath = join(__dirname, "..", "db.json");
+  writeFileSync(dbPath, JSON.stringify({ columns: ordered }, null, 2) + "\n", "utf8");
+  console.log(`[kakeibo_backend] wrote ${ordered.length} columns to ${dbPath}`);
+
+  // 2) 両 OS のアプリにバンドルするモック JSON（配列そのもの）
+  //    実機など backend にアクセスできない環境で ColumnsRepository が
+  //    HTTP の失敗からフォールバックして読み込む。
+  const mockPath = join(__dirname, "..", "..", "mock-columns.json");
+  writeFileSync(mockPath, JSON.stringify(ordered, null, 2) + "\n", "utf8");
+  console.log(`[kakeibo_backend] wrote ${ordered.length} columns to ${mockPath}`);
 }
 
 main();

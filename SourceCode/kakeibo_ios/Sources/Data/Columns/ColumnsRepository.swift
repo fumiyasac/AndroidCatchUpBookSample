@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// コラム Repository の抽象。
 /// 4 層 MVVM の Repository 層：ViewModel はこの protocol にのみ依存し、
@@ -30,6 +31,18 @@ final class HttpColumnsRepository: ColumnsRepository {
 
     func fetchColumn(id: String) async throws -> SavingColumn {
         try await dataSource.fetchOne(id: id)
+    }
+}
+
+/// SwiftUI の Environment 経由で ViewModel に注入する。
+private struct ColumnsRepositoryKey: EnvironmentKey {
+    @MainActor static var defaultValue: (any ColumnsRepository)? { nil }
+}
+
+extension EnvironmentValues {
+    var columnsRepository: (any ColumnsRepository)? {
+        get { self[ColumnsRepositoryKey.self] }
+        set { self[ColumnsRepositoryKey.self] = newValue }
     }
 }
 

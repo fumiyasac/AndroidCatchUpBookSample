@@ -8,12 +8,22 @@ final class ColumnsHttpDataSource: Sendable {
     let session: URLSession
     private let decoder: JSONDecoder
 
+    /// backend が立っていない実機でもフォールバックが素早く走るよう、
+    /// 既定で短めのタイムアウトを持たせる。
+    static func makeDefaultSession(timeout: TimeInterval = 3) -> URLSession {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = timeout
+        config.timeoutIntervalForResource = timeout
+        config.waitsForConnectivity = false
+        return URLSession(configuration: config)
+    }
+
     init(
         baseURL: URL = URL(string: "http://127.0.0.1:3000")!,
-        session: URLSession = .shared
+        session: URLSession? = nil
     ) {
         self.baseURL = baseURL
-        self.session = session
+        self.session = session ?? Self.makeDefaultSession()
         self.decoder = JSONDecoder()
     }
 

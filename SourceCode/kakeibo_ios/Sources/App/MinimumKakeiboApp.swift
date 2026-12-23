@@ -5,6 +5,7 @@ import SwiftData
 struct MinimumKakeiboApp: App {
     private let modelContainer: ModelContainer
     private let ledgerRepository: any LedgerRepository
+    private let columnsRepository: any ColumnsRepository
     /// 初期月。通常は nil（＝起動時点の年月）だが、`--seed-fixture` 起動時は 2027 年 4 月に揃える。
     private let initialPeriod: MonthPeriod?
     @State private var gate: PasscodeGate
@@ -37,6 +38,14 @@ struct MinimumKakeiboApp: App {
         let passcodeDataSource = KeychainPasscodeDataSource()
         let passcodeStore = KeychainPasscodeStore(dataSource: passcodeDataSource)
         _gate = State(initialValue: PasscodeGate(store: passcodeStore))
+
+        // Columns: HTTP を本命、mock-columns.json を予備にしたフォールバック構成。
+        // backend が立っていない実機でも 5 件のコラムが表示される。
+        let httpColumns = HttpColumnsRepository(
+            dataSource: ColumnsHttpDataSource(baseURL: URL(string: "http://127.0.0.1:3000")!)
+        )
+        let bundledColumns = BundledColumnsRepository()
+        self.columnsRepository = FallbackColumnsRepository(primary: httpColumns, fallback: bundledColumns)
     }
 
     var body: some Scene {
@@ -44,6 +53,7 @@ struct MinimumKakeiboApp: App {
             ZStack {
                 RootTabView(initialPeriod: initialPeriod)
                     .environment(\.ledgerRepository, ledgerRepository)
+                    .environment(\.columnsRepository, columnsRepository)
                     .environment(gate)
                     .modelContainer(modelContainer)
                     .tint(OliveGreen.primary)

@@ -85,3 +85,23 @@ tasks.withType<Test>().configureEach {
         rootProject.file("../ledger-test-cases.json").absolutePath
     )
 }
+
+// mock-columns.json を assets/ に取り込む：
+// kakeibo_backend が立っていない実機でも BundledColumnsRepository が読み込めるように、
+// SourceCode/mock-columns.json を assets/ 配下にコピーして APK に含める。
+val mockAssetsDir = layout.buildDirectory.dir("generated/assets/mockColumns")
+
+val copyMockColumns by tasks.registering(Copy::class) {
+    from(rootProject.file("../mock-columns.json"))
+    into(mockAssetsDir)
+}
+
+android {
+    sourceSets.getByName("main").assets.srcDir(mockAssetsDir)
+}
+
+// mergeDebugAssets などが走る前に copy を終わらせる
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
+    .configureEach { dependsOn(copyMockColumns) }
+tasks.matching { it.name.startsWith("generate") && it.name.endsWith("Assets") }
+    .configureEach { dependsOn(copyMockColumns) }

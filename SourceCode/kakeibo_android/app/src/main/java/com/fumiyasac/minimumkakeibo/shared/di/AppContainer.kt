@@ -1,8 +1,11 @@
 package com.fumiyasac.minimumkakeibo.shared.di
 
 import android.content.Context
+import com.fumiyasac.minimumkakeibo.data.columns.BundledColumnsDataSource
+import com.fumiyasac.minimumkakeibo.data.columns.BundledColumnsRepository
 import com.fumiyasac.minimumkakeibo.data.columns.ColumnsHttpDataSource
 import com.fumiyasac.minimumkakeibo.data.columns.ColumnsRepository
+import com.fumiyasac.minimumkakeibo.data.columns.FallbackColumnsRepository
 import com.fumiyasac.minimumkakeibo.data.columns.RetrofitColumnsRepository
 import com.fumiyasac.minimumkakeibo.data.ledger.LedgerRepository
 import com.fumiyasac.minimumkakeibo.data.ledger.MinimumKakeiboDatabase
@@ -30,12 +33,18 @@ class DefaultAppContainer(context: Context) : AppContainer {
     private val database: MinimumKakeiboDatabase = MinimumKakeiboDatabase.build(context)
     private val ledgerDao = database.ledgerEntryDao()
     private val columnsDataSource = ColumnsHttpDataSource()
+    private val bundledColumnsDataSource = BundledColumnsDataSource(context)
     private val passcodeDataSource = KeystorePasscodeDataSource(context)
     private val textRecognizer = MlKitTextRecognizer(context.applicationContext)
 
     // Repository（翻訳・合成層）は DataSource を受け取って組み立てる
     override val ledgerRepository: LedgerRepository = RoomLedgerRepository(ledgerDao)
-    override val columnsRepository: ColumnsRepository = RetrofitColumnsRepository(columnsDataSource)
+    // 本命は Retrofit (HTTP)。実機で backend に到達できない場合はバンドルした
+    // mock-columns.json を予備として返す FallbackColumnsRepository でラップする。
+    override val columnsRepository: ColumnsRepository = FallbackColumnsRepository(
+        primary = RetrofitColumnsRepository(columnsDataSource),
+        fallback = BundledColumnsRepository(bundledColumnsDataSource)
+    )
     override val passcodeStore: PasscodeStore = KeystorePasscodeStore(passcodeDataSource)
     override val receiptRepository: ReceiptRepository = DefaultReceiptRepository(textRecognizer)
 }
