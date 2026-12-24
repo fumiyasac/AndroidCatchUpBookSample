@@ -18,7 +18,7 @@ struct LedgerEntryFormView: View {
     @State private var dateSelection: Date
     @State private var errorMessage: String?
 
-    // レシート読み取り（M6）用の一時状態
+    // レシート読み取り用の一時状態
     @State private var photoItem: PhotosPickerItem?
     @State private var isScanning = false
     @State private var scanErrorMessage: String?

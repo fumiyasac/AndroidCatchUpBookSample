@@ -32,8 +32,8 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        # 開発ビルドで kakeibo_backend (http://127.0.0.1:3000) に接続するための ATS 例外。
-        # 本番ビルドでは HTTPS を使うこと（この設定は書籍サンプル用）。
+        # kakeibo_backend (http://127.0.0.1:3000) に平文 HTTP で接続するための ATS 例外。
+        # ビルド構成では分けておらず、Release にも適用される。公開するアプリでは外し、HTTPS を使うこと。
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
           NSExceptionDomains:

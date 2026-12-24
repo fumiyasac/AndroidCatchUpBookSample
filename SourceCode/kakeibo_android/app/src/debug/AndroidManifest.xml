@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!--
-      開発ビルド向けに network_security_config を注入。
+      debug ビルドにだけ network_security_config を適用する。
       kakeibo_backend (10.0.2.2:3000 など) への平文HTTPを許可するのはこの設定だけ。
     -->
     <application

@@ -8,7 +8,7 @@ import java.security.SecureRandom
  * - ハッシュ: SHA-256(salt || pin) → hex 文字列
  * - ソルト: 16 バイトのランダム値 → hex 文字列
  *
- * PIN 平文を保存・ログ出力しない。Keystore 保護で保存するのはこのハッシュ・salt・enabled のみ。
+ * PIN 平文は保存しない。暗号化して保存するのはこのハッシュと salt だけで、有効かどうかは保存された値の有無で判定する。
  */
 object PasscodeHasher {
 

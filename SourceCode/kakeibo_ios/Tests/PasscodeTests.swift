@@ -90,7 +90,7 @@ struct PasscodeTests {
         gate.tryUnlock(with: "123456")
         #expect(!gate.isLocked)
 
-        gate.lockIfEnabled() // バックグラウンド復帰相当
+        gate.lockIfEnabled() // バックグラウンドへの移行に相当
         #expect(gate.isLocked)
     }
 

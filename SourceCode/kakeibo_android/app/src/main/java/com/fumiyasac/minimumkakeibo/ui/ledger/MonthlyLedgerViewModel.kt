@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** 画面状態。空状態・読込中・表示を区別する UI State 型。 */
+/** 画面状態。読み込み中・表示・失敗を区別する。明細が 0 件の月も Loaded に含む。 */
 sealed interface MonthlyLedgerUiState {
     data object Loading : MonthlyLedgerUiState
     data class Loaded(val summary: MonthlySummary) : MonthlyLedgerUiState
@@ -29,8 +29,8 @@ sealed interface MonthlyLedgerUiState {
  * 収入＆支出 TOP 画面の ViewModel。
  *
  * **period（選択月）は外から与える**。
- * RootScaffold が period を単一ソースとして所有し、画面構築のたびに [bind] で流し込む。
- * ViewModel 内部に period の MutableState を持たないので、タブ間で値が ping-pong しない。
+ * RootScaffold が period を単一ソースとして所有し、画面の表示開始時と値の変更時に [bind] で渡す。
+ * `_period` は受け取った値の写しで、ViewModel の側からは月を変えない。そのため、タブ間で月が食い違わない。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MonthlyLedgerViewModel(

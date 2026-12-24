@@ -16,10 +16,10 @@ import javax.crypto.spec.GCMParameterSpec
 
 /**
  * AndroidKeyStore の AES/GCM 鍵で `{salt, hash}` を暗号化し、
- * アプリ専用領域 `filesDir/passcode.bin` に **生の I/O だけ** を行う DataSource。
+ * アプリ専用領域の `filesDir/passcode.bin` に読み書きする DataSource。
  * 4 層 MVVM の最下層で、ビジネスルール（PIN バリデーション・現在 PIN 照合）は上位の Repository に委ねる。
  *
- * 平文 PIN は決して書き込まない。鍵マテリアルは AndroidKeyStore の TEE 外に出ない。
+ * 平文 PIN は書き込まない。鍵は AndroidKeyStore が保持し、アプリへは取り出せない（TEE などに置かれるかは端末による）。
  */
 class KeystorePasscodeDataSource(context: Context) {
 
@@ -30,7 +30,7 @@ class KeystorePasscodeDataSource(context: Context) {
     @Serializable
     private data class StoredPayload(val salt: String, val hash: String)
 
-    /** 暗号化された検証情報が存在すれば復号して返す。無ければ null。 */
+    /** 暗号化された検証情報を復号して返す。無ければ null。復号や変換に失敗した場合は例外を投げる。 */
     fun read(): PasscodeVerifier? {
         if (!storageFile.exists()) return null
         return try {

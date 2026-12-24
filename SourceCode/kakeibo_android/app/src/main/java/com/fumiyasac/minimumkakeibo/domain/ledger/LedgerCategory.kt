@@ -14,7 +14,7 @@ enum class LedgerKind(val label: String, val sign: Int) {
 }
 
 /**
- * カテゴリ。両OSで ID・日本語ラベル・表示色を共通化する（ledger-test-cases.json と一致）。
+ * カテゴリ。ID・日本語ラベル・色の定義を両OSでそろえる（ledger-test-cases.json と一致）。現在のグラフの配色には使っていない。
  */
 data class LedgerCategory(
     val id: Int,

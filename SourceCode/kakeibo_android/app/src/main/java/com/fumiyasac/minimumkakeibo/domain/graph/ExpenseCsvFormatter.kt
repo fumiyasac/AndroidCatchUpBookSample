@@ -13,7 +13,7 @@ import com.fumiyasac.minimumkakeibo.domain.ledger.MonthPeriod
  * - 列は `日付,カテゴリ,金額,メモ`（ヘッダ無し）
  * - 日付昇順→明細 ID 昇順
  * - 金額は通貨記号・桁区切りなしの整数文字列
- * - メモはカンマ・改行・二重引用符を含む場合のみ `"..."` で囲み、`"` は `""` に二重化
+ * - カテゴリとメモはカンマ・改行・二重引用符を含む場合のみ `"..."` で囲み、`"` は `""` に二重化
  * - 行末は CRLF、ファイル先頭に UTF-8 BOM
  */
 object ExpenseCsvFormatter {

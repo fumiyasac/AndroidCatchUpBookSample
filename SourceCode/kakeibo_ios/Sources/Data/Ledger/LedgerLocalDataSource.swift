@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 /// SwiftData に対する**生の I/O だけ**を担う DataSource。
-/// この層は永続化モデル（`LedgerEntryModel`）を返し、ドメイン型 `LedgerEntry` への変換は上の Repository に委ねる。
+/// 取得では永続化モデル（`LedgerEntryModel`）を返し、ドメイン型 `LedgerEntry` への変換は上の Repository に委ねる。
 /// 4 層 MVVM（View / ViewModel / Repository / DataSource）における最下層。
 @MainActor
 final class LedgerLocalDataSource {

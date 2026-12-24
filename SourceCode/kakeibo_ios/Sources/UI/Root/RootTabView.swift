@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// タブバー。TOP・カレンダー・グラフ・コラムの4画面。
-/// TOP・カレンダー・グラフは選択年月を共有する（M1 時点では TOP のみが選択月を変えられる）。
+/// TOP・カレンダー・グラフは選択年月を共有し、どの画面からも月を変えられる。
 struct RootTabView: View {
     @State private var selectedPeriod: MonthPeriod
 

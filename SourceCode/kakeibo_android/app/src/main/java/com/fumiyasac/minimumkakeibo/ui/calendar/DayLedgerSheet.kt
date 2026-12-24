@@ -141,4 +141,4 @@ private fun SummaryLine(label: String, value: String, color: androidx.compose.ui
     }
 }
 
-// formatYen は MonthlyLedgerScreen.kt の internal 関数を同じパッケージから利用する。
+// formatYen は shared/util/MoneyFormat.kt の共通関数を使う。

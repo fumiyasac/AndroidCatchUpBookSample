@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
  * オリーブグリーン基調のカラーパレット。iOS 側 OliveGreen と対応する命名にしている。
  * - Primary: 主要操作（タブ・ナビ・FABなど）
  * - Accent: 強めの差し色（ハイライト・リンク）
- * - Selection: 選択中の背景（カレンダーの日マスなど）
+ * - Selection: 淡い緑（カレンダーのマスの枠線、配色の primaryContainer と surfaceVariant）
  * - Surface: カード面
  * - Background: 画面地色
  * - Divider: セパレータ

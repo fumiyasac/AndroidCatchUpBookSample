@@ -5,7 +5,7 @@ import Foundation
 struct ReceiptCandidate: Equatable, Sendable {
     let shopName: String?
     let date: YearMonthDay?
-    /// 税込合計（円）。0 以上。小計・お預り・お釣りは除外。
+    /// 税込合計（円）。1 以上。小計・お預り・お釣りは除外。
     let amount: Int64?
 }
 
@@ -16,7 +16,7 @@ enum ReceiptCandidateExtractor {
     /// 合計金額の候補から除外するキーワード。ledger-test-cases.json の excludedKeywords と一致。
     static let excludedKeywords: [String] = ["お預り", "お釣り", "小計"]
 
-    /// 税込合計の優先キーワード（上にある行ほど優先）
+    /// 税込合計を探すキーワード（配列の先頭ほど優先）
     private static let totalKeywords: [String] = ["税込合計", "合計", "計"]
 
     static func extract(from lines: [String]) -> ReceiptCandidate {

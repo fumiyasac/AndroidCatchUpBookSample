@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   デバッグビルド専用。
-  kakeibo_backend (http://10.0.2.2:3000 / 127.0.0.1 / 開発機の LAN IP) に対してのみ
-  平文HTTPを許可する。release ビルドでは HTTPS のみを使うため本ファイルは含めない。
+  kakeibo_backend へ接続するため、10.0.2.2 / 127.0.0.1 / localhost に限り平文HTTPを許可する。
+  実機から開発機の LAN IP へ接続する場合は、そのアドレスも加える。release ビルドには含まれない。
 -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">

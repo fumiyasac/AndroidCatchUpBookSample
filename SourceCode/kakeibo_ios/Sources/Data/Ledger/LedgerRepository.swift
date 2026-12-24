@@ -7,7 +7,7 @@ import SwiftUI
 /// 永続化モデル（`LedgerEntryModel`）やフレームワーク型を ViewModel に見せない「翻訳者」の役割を担う。
 @MainActor
 protocol LedgerRepository: AnyObject {
-    /// 全明細（主に単体テスト・CSV・PDF 用）。
+    /// 全明細を日付昇順→ID昇順で取得。画面からは使わず、単体テストで使う。
     func loadAll() throws -> [LedgerEntry]
 
     /// 指定月の明細を日付昇順→ID昇順で取得。
@@ -28,7 +28,7 @@ extension Notification.Name {
 }
 
 /// SwiftData を使った本番実装。`LedgerLocalDataSource` に I/O を委譲し、
-/// 永続化モデル→ドメイン Entity の変換だけをここで行う。
+/// 永続化モデル→ドメイン Entity の変換と、変更通知（`ledgerDidChange`）の送信をここで行う。
 @MainActor
 final class SwiftDataLedgerRepository: LedgerRepository {
     private let dataSource: LedgerLocalDataSource
@@ -61,7 +61,7 @@ final class SwiftDataLedgerRepository: LedgerRepository {
     }
 }
 
-/// オンメモリ実装。単体テストとプレビュー用の Fake Repository。
+/// オンメモリ実装。単体テスト用の Fake Repository。
 /// 実際の DB を使わない代わりに、Repository 層そのものを差し替える形で ViewModel をテストする。
 @MainActor
 final class InMemoryLedgerRepository: LedgerRepository {
@@ -93,7 +93,7 @@ final class InMemoryLedgerRepository: LedgerRepository {
     }
 }
 
-/// SwiftUI の Environment 経由で ViewModel に注入する。
+/// SwiftUI の Environment 経由で View に渡す。View が ViewModel を生成するときに引き渡す。
 private struct LedgerRepositoryKey: EnvironmentKey {
     @MainActor static var defaultValue: (any LedgerRepository)? { nil }
 }

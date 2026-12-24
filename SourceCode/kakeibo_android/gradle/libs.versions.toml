@@ -1,5 +1,5 @@
 [versions]
-# AGP は compileSdk 36 を公式サポートする 8.9 以上を使う（Google Play の 2025 以降要件）
+# compileSdk 36 には AGP 8.9.1 以上が必要（Google Play は 2026-08-31 から targetSdk 36 以上を求めている）
 agp = "8.9.1"
 kotlin = "2.0.21"
 ksp = "2.0.21-1.0.25"

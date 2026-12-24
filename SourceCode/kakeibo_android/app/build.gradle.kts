@@ -77,7 +77,7 @@ android {
     }
 }
 
-// ledger-test-cases.json はリポジトリ直下（SourceCode/）に1つだけ置き、両OSのテストから参照する。
+// ledger-test-cases.json は SourceCode/ の直下に1つだけ置き、両OSのテストから参照する。
 // JVM 単体テスト実行時にシステムプロパティで絶対パスを渡し、テストコードから読み込む。
 tasks.withType<Test>().configureEach {
     systemProperty(

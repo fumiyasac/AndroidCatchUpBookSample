@@ -7,8 +7,8 @@ import Testing
 struct ColumnsViewModelTests {
 
     /// 公開日降順→ID昇順。期待IDは共通テストデータから引く。
-    /// 並び替えは Repository 側の責務になったため、Fake Repository が
-    /// 内部で `ColumnsSorter.sortedForDisplay` を適用して返すことを検証する。
+    /// 並べ替えは Repository の責務なので、Fake も `ColumnsSorter.sortedForDisplay` を適用して返す。
+    /// ViewModel が、その順序のまま状態へ反映することを検証する。
     @Test("Repositoryが公開日降順ID昇順に並び替えて返す")
     func repository_returns_sorted() async throws {
         let fixture = try TestCaseLoader.load()

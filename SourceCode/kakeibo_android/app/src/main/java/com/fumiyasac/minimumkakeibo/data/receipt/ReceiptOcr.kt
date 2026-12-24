@@ -12,9 +12,9 @@ import kotlinx.coroutines.tasks.await
  * 画像はサーバーへ送らず端末内のみで処理する（ML Kit on-device, 日本語モデル同梱版）。
  * 4 層 MVVM の最下層。
  *
- * Context は実装クラス（[MlKitTextRecognizer]）が自分で保持する。
- * このインタフェースは Android の型を一切晒さないため、
- * JVM ユニットテストから Fake 実装を素直に差し替えられる。
+ * Context は実装クラス（[MlKitTextRecognizer]）が保持し、この interface の引数には含めない。
+ * 引数の `Uri` は Android の型だが、内容を参照しない Fake には空のモックを渡せるため、
+ * JVM の単体テストで差し替えられる。
  */
 interface ReceiptTextRecognizer {
     suspend fun recognizeLines(image: Uri): List<String>

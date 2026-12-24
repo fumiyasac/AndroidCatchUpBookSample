@@ -27,8 +27,8 @@ class ColumnsViewModelTest {
     @After  fun tearDown() { Dispatchers.resetMain() }
 
     /**
-     * 並び替えは Repository 側の責務になったため、Fake Repository が
-     * 内部で `ColumnsSorter.sortedForDisplay` を適用して返すことを検証する。
+     * 並べ替えは Repository の責務なので、Fake も `ColumnsSorter.sortedForDisplay` を適用して返す。
+     * ViewModel が、その順序のまま状態へ反映することを検証する。
      */
     @Test
     fun `Repositoryが公開日降順ID昇順に並び替えて返す`() = runTest(dispatcher) {

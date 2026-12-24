@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
 
     private val processObserver = object : DefaultLifecycleObserver {
         override fun onStart(owner: LifecycleOwner) {
-            // 他のアプリから戻ってきた瞬間。有効ならロック、無効なら解除のまま。
+            // アプリが前面に表示されるとき（起動時と、他のアプリから戻ったとき）に呼ばれる。有効ならロックする。
             gate.lockIfEnabled()
             // 覗き見防止フラグも最新のパスコード状態に合わせて付け外しする。
             syncSecureFlag()
@@ -39,9 +39,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * 覗き見防止 (`FLAG_SECURE`) はパスコードが有効なときだけ付ける。
-     * - 有効時: アプリ切替画面のプレビューに家計簿を映さない
-     * - 無効時: 既定のまま。開発中のスクリーンショットも問題なく撮れる
+     * 覗き見防止 (`FLAG_SECURE`) をパスコードの有効・無効に合わせる。設定の変更は、次に前面へ戻ったときに反映される。
+     * - 有効時: アプリ切替画面に家計簿を映さず、スクリーンショットも禁止する
+     * - 無効時: 既定のまま。スクリーンショットを撮れる
      */
     private fun syncSecureFlag() {
         val enabled = (application as MinimumKakeiboApplication).container.passcodeStore.isEnabled()
@@ -58,8 +58,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Compose の TopAppBar が status bar inset を正しく消費できるよう、
-        // エッジ・ツー・エッジを有効化する。system bar は透過にしつつアイコンは
-        // ライト/ダークテーマに合わせて自動反転される。
+        // エッジ・ツー・エッジを有効化する。system bar は透過にし、アイコンの明暗は
+        // 端末のダークモード設定に合わせて切り替わる（アプリの配色は常にライト）。
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(0, 0),
             navigationBarStyle = SystemBarStyle.auto(0, 0)

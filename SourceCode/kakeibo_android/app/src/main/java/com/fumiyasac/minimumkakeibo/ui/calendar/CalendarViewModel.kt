@@ -28,7 +28,7 @@ sealed interface CalendarUiState {
 /**
  * 月別家計簿カレンダー画面の ViewModel。
  *
- * period は外から [bind] で与える単一ソース方式。VM 内部に period の MutableState を持たない。
+ * period は外から [bind] で受け取る。`_period` はその写しで、ViewModel の側からは月を変えない。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalendarViewModel(

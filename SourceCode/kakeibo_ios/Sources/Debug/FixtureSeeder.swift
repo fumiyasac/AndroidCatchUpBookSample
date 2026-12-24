@@ -4,12 +4,12 @@ import Foundation
 /// `--seed-fixture` 起動引数が付いているときだけ `MinimumKakeiboApp.init` から呼ばれ、
 /// `ledger-test-cases.json` と同じ 6 件を upsert する。
 ///
-/// 書籍の本編では「本番起動時はユーザーが自分で明細を増やす」挙動なので、この seeder は
-/// 開発時のスクショ用途に限定して使う。
+/// 開発時の画面撮影に使う。通常の起動では何もしない。
+/// 起動引数だけで判定し、ビルドの種類では制限していない。
 @MainActor
 enum FixtureSeeder {
 
-    /// `ledger-test-cases.json` の seedEntries と同じ 6 件（April 2027 を軸にしたテスト明細）。
+    /// `ledger-test-cases.json` の seedEntries と同じ 6 件（2027 年 4 月を中心にしたテスト明細）。
     static let entries: [LedgerEntry] = [
         LedgerEntry(id: "E01", date: YearMonthDay(year: 2027, month: 3, day: 31),
                     kind: .expense, categoryId: 13, amount:    900, memo: "前月分"),
@@ -33,7 +33,7 @@ enum FixtureSeeder {
     /// `--seed-fixture` 起動時に表示を合わせたい初期月。ここは 2027 年 4 月に固定する。
     static let initialPeriod: MonthPeriod = MonthPeriod(year: 2027, month: 4)
 
-    /// 既存の同 id を upsert で上書きする。重複実行しても破壊しない。
+    /// 同じ ID の明細があれば上書きする。繰り返し実行しても、件数は増えない。
     static func seed(into repository: any LedgerRepository) {
         for entry in entries {
             try? repository.upsert(entry)

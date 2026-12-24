@@ -12,10 +12,10 @@ import com.fumiyasac.minimumkakeibo.domain.passcode.PasscodeVerifier
  *  - 入力バリデーション
  *  - 現在 PIN の照合
  *  - 変更／無効化のビジネスルール
- * を担う。ViewModel は `PasscodeStore` interface にのみ依存する。
+ * を担う。`PasscodeGate` と設定画面は、`PasscodeStore` interface を通して利用する。
  *
- * 書籍サンプルでは `PasscodeStore` という interface 名を維持しているが、
- * 位置付けは 4 層 MVVM の Repository レイヤである。
+ * 名前は `PasscodeStore` だが、ほかの `〜Repository` と同じく、
+ * 4 層 MVVM の Repository 層に当たる。
  */
 class KeystorePasscodeStore(
     private val dataSource: KeystorePasscodeDataSource

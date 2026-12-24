@@ -3,7 +3,7 @@ import Observation
 
 /// パスコードによる画面ロックの状態機械。
 /// - 起動時: ストアが有効なら `.locked`、無効なら `.unlocked`
-/// - バックグラウンド復帰時: `.locked` に戻す（アクティブな再入力を強制）
+/// - バックグラウンドへ移ったとき: 有効なら `.locked` にする（戻ったときに再入力を求める）
 /// - 誤入力: `.locked` のまま（エラーメッセージを表示）
 @MainActor
 @Observable
@@ -34,14 +34,14 @@ final class PasscodeGate {
         }
     }
 
-    /// 他画面でパスコードの有効/無効やコード変更があった場合に、ロック可否を再評価する。
+    /// 設定を変更した後に呼ぶ。無効になっていればロックを解除する（有効化しても、その場ではロックしない）。
     func reevaluate() {
         if !store.isEnabled() {
             state = .unlocked
         }
     }
 
-    /// バックグラウンド復帰のたびに呼ぶ。有効ならロック、無効なら解除のまま。
+    /// アプリがバックグラウンドへ移ったときに呼ぶ。有効ならロックし、無効ならロックしない。
     func lockIfEnabled() {
         if store.isEnabled() {
             state = .locked(attemptMessage: nil)

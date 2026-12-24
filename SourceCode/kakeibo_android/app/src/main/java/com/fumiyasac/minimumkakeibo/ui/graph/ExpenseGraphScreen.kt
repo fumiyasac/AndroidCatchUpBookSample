@@ -205,7 +205,7 @@ private fun MonthSwitcherRow2(period: MonthPeriod, onPrev: () -> Unit, onNext: (
     }
 }
 
-/** 文字でも読めるよう、グラフは値を描画しない。構成比の読み取りは一覧側に任せる。 */
+/** グラフには数値を描画しない。金額と構成比は、一覧の文字で確認できるようにする。 */
 @Composable
 private fun DonutChart(breakdown: ExpenseBreakdown, modifier: Modifier = Modifier) {
     val total = breakdown.denominator.toDouble()

@@ -1,11 +1,11 @@
 import Foundation
 
-/// パスコードの Repository 層。4 層 MVVM では ViewModel（`PasscodeGate`）がここに依存する。
+/// パスコードの Repository 層の本番実装。`PasscodeGate` は、`PasscodeStore` protocol を通して利用する。
 /// 永続化の実体は `KeychainPasscodeDataSource` に委譲し、ここでは入力バリデーションと
 /// 「現在 PIN の照合」などのビジネスルールを担う。
 ///
-/// 書籍サンプルとして `PasscodeStore` という protocol 名を維持しているが、
-/// 位置付けは 4 層 MVVM の Repository レイヤである。
+/// 名前は `PasscodeStore` だが、ほかの `〜Repository` と同じく、
+/// 4 層 MVVM の Repository 層に当たる。
 final class KeychainPasscodeStore: PasscodeStore {
 
     private let dataSource: KeychainPasscodeDataSource

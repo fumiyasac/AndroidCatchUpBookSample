@@ -11,12 +11,12 @@ import com.fumiyasac.minimumkakeibo.domain.ledger.YearMonthDay
  * 起動 Intent に `seed_fixture=true` が付いているときだけ `MainActivity` から呼ばれ、
  * `ledger-test-cases.json` と同じ 6 件を upsert する。
  *
- * 本編の挙動は「本番起動時はユーザーが自分で明細を増やす」なので、この seeder は
- * 開発時のスクショ用途に限定する。
+ * 開発時の画面撮影に使う。通常の起動では何もしない。
+ * Intent の値だけで判定し、ビルドの種類では制限していない。
  */
 object FixtureSeeder {
 
-    /** `ledger-test-cases.json` の seedEntries と同じ 6 件（April 2027 を軸にしたテスト明細）。 */
+    /** `ledger-test-cases.json` の seedEntries と同じ 6 件（2027 年 4 月を中心にしたテスト明細）。 */
     val entries: List<LedgerEntry> = listOf(
         LedgerEntry("E01", YearMonthDay(2027, 3, 31), LedgerKind.EXPENSE, 13,    900L, "前月分"),
         LedgerEntry("E02", YearMonthDay(2027, 4,  1), LedgerKind.INCOME,   1, 200000L, "4月分"),
@@ -26,10 +26,10 @@ object FixtureSeeder {
         LedgerEntry("E06", YearMonthDay(2027, 5,  1), LedgerKind.EXPENSE, 11,    600L, "翌月分")
     )
 
-    /** `--seed-fixture` 起動時に表示を合わせたい初期月。ここは 2027 年 4 月に固定する。 */
+    /** `seed_fixture=true` で起動したときの初期月。2027 年 4 月に固定する。 */
     val initialPeriod: MonthPeriod = MonthPeriod(2027, 4)
 
-    /** 既存の同 id を upsert で上書きする。重複実行しても破壊しない。 */
+    /** 同じ ID の明細があれば上書きする。繰り返し実行しても、件数は増えない。 */
     suspend fun seed(repository: LedgerRepository) {
         entries.forEach { repository.upsert(it) }
     }

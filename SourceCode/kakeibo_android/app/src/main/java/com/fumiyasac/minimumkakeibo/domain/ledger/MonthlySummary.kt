@@ -34,7 +34,7 @@ data class MonthPeriod(val year: Int, val month: Int) {
 }
 
 /**
- * 明細配列からの月次集計。View・CSV・PDFで同じ実装を使う唯一の入口。
+ * 明細配列からの月次集計。TOP 画面の合計と明細一覧で使う。
  * 並び順は「日付昇順、同日なら明細ID昇順」。
  */
 object LedgerAggregator {

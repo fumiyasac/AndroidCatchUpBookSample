@@ -6,7 +6,7 @@ import Testing
 /// SwiftDataLedgerRepository を in-memory `ModelContainer` と組み合わせて、
 /// **DataSource → Repository → ドメイン Entity** の往復が正しく動くかを統合的に検証する。
 /// - ViewModel テスト（InMemory 実装）ではカバーできない永続化モデル ↔ ドメイン Entity の変換を見る
-/// - 書籍サンプルとしても「SwiftData の実動作をユニットテストで触る方法」の例になる
+/// - SwiftData を実際に動かすユニットテストの例でもある
 @MainActor
 @Suite("SwiftDataLedgerRepository の永続化往復")
 struct SwiftDataLedgerRepositoryTests {

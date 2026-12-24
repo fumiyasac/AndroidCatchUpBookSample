@@ -16,7 +16,7 @@ enum LedgerKind: String, Codable, CaseIterable, Sendable {
     var sign: Int { self == .income ? 1 : -1 }
 }
 
-/// カテゴリ。両OSで ID・日本語ラベル・表示色を共通化する（ledger-test-cases.json と一致）。
+/// カテゴリ。ID・日本語ラベル・色の定義を両OSでそろえる（ledger-test-cases.json と一致）。現在のグラフの配色には使っていない。
 struct LedgerCategory: Identifiable, Hashable, Sendable {
     let id: Int
     let kind: LedgerKind
