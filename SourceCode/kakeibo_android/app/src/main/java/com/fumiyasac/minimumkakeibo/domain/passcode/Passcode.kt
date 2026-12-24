@@ -1,6 +1,6 @@
 package com.fumiyasac.minimumkakeibo.domain.passcode
 
-/** Keystore 保護下に保存する検証情報。PIN 平文は含めない。 */
+/** AndroidKeyStore の鍵で暗号化して保存する検証情報。PIN 平文は含めない。 */
 data class PasscodeVerifier(val salt: String, val hash: String) {
     fun matches(pin: String): Boolean =
         PasscodeHasher.hash(pin, salt) == hash
@@ -29,7 +29,7 @@ sealed class PasscodeStoreException(msg: String) : Exception(msg) {
     data class Persistence(val reason: String) : PasscodeStoreException("保存に失敗しました: $reason")
 }
 
-/** テスト・プレビュー用のインメモリ実装。 */
+/** 単体テスト用のインメモリ実装。 */
 class InMemoryPasscodeStore(initial: PasscodeVerifier? = null) : PasscodeStore {
     private var verifier: PasscodeVerifier? = initial
 

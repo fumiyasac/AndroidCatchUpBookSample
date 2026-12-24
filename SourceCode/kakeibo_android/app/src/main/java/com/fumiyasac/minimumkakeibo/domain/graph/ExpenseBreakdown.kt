@@ -10,7 +10,7 @@ data class CategoryExpense(
     val categoryId: Int,
     val label: String,
     val amount: Long,
-    /** 構成比（%）。小数第 1 位に四捨五入した値。0〜100 の範囲。 */
+    /** 構成比（%）。小数第 1 位に丸めた値。0〜100 の範囲。 */
     val ratioPercent: Double
 )
 
@@ -28,7 +28,7 @@ data class ExpenseBreakdown(
  * 明細 → ExpenseBreakdown の変換。グラフ・一覧・PDFで同じ結果を使う唯一の入口。
  * - 支出のあるカテゴリだけを返す
  * - 金額降順、同額ならカテゴリ ID 昇順
- * - 構成比は denominator を分母に小数第 1 位で四捨五入
+ * - 構成比は denominator を分母に小数第 1 位へ丸める（`round` は、ちょうど中間の値を偶数側へ丸める）
  */
 object ExpenseGraphAggregator {
     fun breakdown(entries: List<LedgerEntry>, period: MonthPeriod): ExpenseBreakdown {

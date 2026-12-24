@@ -17,7 +17,7 @@ interface ReceiptRepository {
     suspend fun recognizeCandidate(image: Uri): ReceiptCandidate
 }
 
-/** 本番実装。既定で `MlKitTextRecognizer` を使う。テストでは Fake Recognizer を差し替え可能。 */
+/** 本番実装。`DefaultAppContainer` が `MlKitTextRecognizer` を渡す。テストでは Fake に差し替える。 */
 class DefaultReceiptRepository(
     private val recognizer: ReceiptTextRecognizer
 ) : ReceiptRepository {

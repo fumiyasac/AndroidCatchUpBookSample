@@ -8,8 +8,8 @@ final class ColumnsHttpDataSource: Sendable {
     let session: URLSession
     private let decoder: JSONDecoder
 
-    /// backend が立っていない実機でもフォールバックが素早く走るよう、
-    /// 既定で短めのタイムアウトを持たせる。
+    /// サーバーに接続できないとき、予備の記事へ早く切り替えられるように、
+    /// 既定のタイムアウトを 3 秒にする。
     static func makeDefaultSession(timeout: TimeInterval = 3) -> URLSession {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = timeout

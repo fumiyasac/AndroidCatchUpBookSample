@@ -19,7 +19,7 @@ struct ReceiptRepositoryTests {
         }
     }
 
-    /// 1x1 のダミー画像。実体は Repository を介さず DataSource が使うだけなので中身は何でもよい。
+    /// 1x1 のダミー画像。StubRecognizer は画像を参照しないので、中身は何でもよい。
     private func dummyImage() -> UIImage {
         UIGraphicsBeginImageContext(CGSize(width: 1, height: 1))
         let img = UIGraphicsGetImageFromCurrentImageContext() ?? UIImage()

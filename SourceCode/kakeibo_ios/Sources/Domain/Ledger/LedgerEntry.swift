@@ -26,7 +26,7 @@ struct YearMonthDay: Hashable, Comparable, Codable, Sendable, CustomStringConver
         return lhs.day < rhs.day
     }
 
-    /// "2027-04-03" のような ISO-8601 文字列との相互変換。
+    /// ISO-8601 形式（例: "2027-04-03"）の文字列表現。
     var description: String {
         String(format: "%04d-%02d-%02d", year, month, day)
     }

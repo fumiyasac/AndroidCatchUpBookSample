@@ -14,8 +14,8 @@ interface ColumnsRepository {
 }
 
 /**
- * 本番実装。`ColumnsHttpDataSource` から受け取った DTO を
- * ドメイン型として整え、並び順は `ColumnsSorter.sortedForDisplay` で確定させる。
+ * 本番実装。`ColumnsHttpDataSource` から受け取った一覧を `ColumnsSorter.sortedForDisplay` で並べ替えて返す。
+ * `SavingColumn` は DTO とドメイン型を兼ねるため、型の変換は行わない。
  */
 class RetrofitColumnsRepository(
     private val dataSource: ColumnsHttpDataSource
@@ -30,7 +30,7 @@ class RetrofitColumnsRepository(
         dataSource.fetchOne(id)
 }
 
-/** Retrofit が投げる HttpException を薄くラップするためのヘルパ。 */
+/** 例外を画面表示用の文言へ変換する。HTTP のエラーは状態コードで分け、それ以外は通信の失敗として扱う。 */
 fun Throwable.toColumnsErrorMessage(): String = when {
     this is HttpException && code() == 404 -> "記事が見つかりませんでした。"
     this is HttpException -> "APIがエラーを返しました（HTTP ${code()}）。"

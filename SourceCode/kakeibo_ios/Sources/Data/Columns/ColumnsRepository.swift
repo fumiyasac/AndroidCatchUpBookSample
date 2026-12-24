@@ -9,9 +9,9 @@ protocol ColumnsRepository: Sendable {
     func fetchColumn(id: String) async throws -> SavingColumn
 }
 
-/// 本番実装。`ColumnsHttpDataSource`（HTTP 層）から受け取った DTO を
-/// ドメイン型として整え、並び順も `ColumnsSorter` で確定させる。
-/// DTO とドメイン型が同形のため「翻訳」部分は薄いが、依存方向と責務は 4 層構造に則る。
+/// 本番実装。`ColumnsHttpDataSource`（HTTP 層）から受け取った `SavingColumn` の一覧を、
+/// `ColumnsSorter` で並べ替えて返す。
+/// `SavingColumn` は DTO とドメイン型を兼ねるため、型の変換は行わない。
 final class HttpColumnsRepository: ColumnsRepository {
     private let dataSource: ColumnsHttpDataSource
 
@@ -34,7 +34,7 @@ final class HttpColumnsRepository: ColumnsRepository {
     }
 }
 
-/// SwiftUI の Environment 経由で ViewModel に注入する。
+/// SwiftUI の Environment 経由で View に渡す。View が ViewModel を生成するときに引き渡す。
 private struct ColumnsRepositoryKey: EnvironmentKey {
     @MainActor static var defaultValue: (any ColumnsRepository)? { nil }
 }
@@ -60,7 +60,7 @@ enum ColumnsRepositoryError: Error, LocalizedError {
     }
 }
 
-/// テスト・プレビュー用の差し替え実装（Repository 層で差し替える）。
+/// 単体テスト用の差し替え実装（Repository 層で差し替える）。
 struct FakeColumnsRepository: ColumnsRepository {
     let fetchAll: @Sendable () async throws -> [SavingColumn]
     let fetchOne: @Sendable (String) async throws -> SavingColumn

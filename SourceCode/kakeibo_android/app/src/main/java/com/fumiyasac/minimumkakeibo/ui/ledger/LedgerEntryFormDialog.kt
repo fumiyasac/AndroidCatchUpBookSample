@@ -65,7 +65,7 @@ fun LedgerEntryFormDialog(
     var showCategoryPicker by remember { mutableStateOf(false) }
     var showKindPicker by remember { mutableStateOf(false) }
 
-    // レシート読み取り（M6）用の一時状態
+    // レシート読み取り用の一時状態
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var scanning by remember { mutableStateOf(false) }

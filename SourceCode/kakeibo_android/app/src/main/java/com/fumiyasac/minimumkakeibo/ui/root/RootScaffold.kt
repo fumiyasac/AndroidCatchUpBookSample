@@ -39,7 +39,7 @@ private enum class RootTab(val label: String, val icon: ImageVector) {
 }
 
 /**
- * タブ4画面の土台。TOP・カレンダー・グラフは選択年月を共有する（M1 では TOP のみ稼働）。
+ * タブ4画面の土台。TOP・カレンダー・グラフは選択年月を共有し、どの画面からも月を変えられる。
  */
 @Composable
 fun RootScaffold(initialPeriod: MonthPeriod? = null) {

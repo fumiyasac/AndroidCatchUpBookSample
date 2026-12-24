@@ -3,13 +3,13 @@ package com.fumiyasac.minimumkakeibo.data.columns
 import com.fumiyasac.minimumkakeibo.domain.columns.SavingColumn
 
 /**
- * 本命 ([RetrofitColumnsRepository]) を試し、失敗したら予備 ([BundledColumnsRepository]) に
- * 無音で切り替えるデコレータ。
+ * 本命（[RetrofitColumnsRepository]）を試し、失敗したら予備（[BundledColumnsRepository]）へ
+ * 切り替えるデコレータ。切り替えたことは、呼び出し元には伝えない。
  *
- * 書籍サンプルの `ColumnsScreen` は **UiState.Failed** を表示しないで済むようになり、
- * kakeibo_backend が立っていない実機でも `assets/mock-columns.json` の内容が描画される。
+ * サーバーに接続できない場合も、同梱した `assets/mock-columns.json` の記事を一覧に表示できる。
+ * 失敗の理由は区別しない。コルーチンの取り消しによる例外でも、予備へ切り替える。
  *
- * `Failed` に遷移するのは、本命も予備も両方失敗した場合（例: バンドルが読めない等）だけ。
+ * 予備は、読み込みに失敗すると空のリストを返す。そのため標準の構成では、両方失敗しても `Failed` ではなく `Empty` になる。
  */
 class FallbackColumnsRepository(
     private val primary: ColumnsRepository,

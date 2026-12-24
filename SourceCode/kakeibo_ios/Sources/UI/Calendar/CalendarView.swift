@@ -37,7 +37,7 @@ struct CalendarView: View {
                             editingEntry = nil
                             selectedDate = nil
                             showingForm = true
-                            // 追加フォームは下の .sheet(isPresented:) が初期日に date を使うので保持しておく
+                            // 入力フォームを開く下の .sheet(isPresented:) が初期日として使うため、date を保持する
                             pendingInitialDate = date
                         },
                         onDelete: { entry in viewModel.delete(id: entry.id) }
@@ -64,7 +64,7 @@ struct CalendarView: View {
         }
     }
 
-    // 「追加」を押した時の日付プリセットの橋渡し。
+    // 「追加」を押した日付。入力フォームの日付の初期値として渡す。
     @State private var pendingInitialDate: YearMonthDay?
 
     @ViewBuilder
@@ -178,7 +178,7 @@ struct CalendarView: View {
     }
 
     /// 選択月の 1 日を含む「日曜始まり」の 42 マス（6 週 × 7 日）を返す。
-    /// 翌月の 1 日未満までで足りなければ 6 週目は翌月の日付で埋める。
+    /// 月の前後で余るマスは、前月と翌月の日付で埋める。
     static func gridCells(for period: MonthPeriod) -> [YearMonthDay] {
         var cal = Calendar(identifier: .gregorian)
         cal.firstWeekday = 1 // Sunday

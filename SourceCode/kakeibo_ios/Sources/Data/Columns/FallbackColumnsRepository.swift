@@ -1,12 +1,12 @@
 import Foundation
 
-/// 本命 ([`HttpColumnsRepository`]) を試し、失敗したら予備 ([`BundledColumnsRepository`]) に
-/// 無音で切り替えるデコレータ。
+/// 本命（`HttpColumnsRepository`）を試し、失敗したら予備（`BundledColumnsRepository`）へ
+/// 切り替えるデコレータ。切り替えたことは、呼び出し元には伝えない。
 ///
-/// 書籍サンプルの `ColumnsListView` は **UiState.failed** を表示しないで済むようになり、
-/// backend が落ちている実機でも `mock-columns.json` の内容が描画される。
+/// サーバーに接続できない場合も、同梱した `mock-columns.json` の記事を一覧に表示できる。
+/// 失敗の理由は区別しない。タスクの取り消しによるエラーでも、予備へ切り替える。
 ///
-/// `.failed` に遷移するのは、本命も予備も両方失敗した場合（例: バンドルの mock-columns.json が壊れている等）だけ。
+/// 予備は、読み込みに失敗すると空の配列を返す。そのため標準の構成では、両方失敗しても `.failed` ではなく `.empty` になる。
 final class FallbackColumnsRepository: ColumnsRepository {
     private let primary: any ColumnsRepository
     private let fallback: any ColumnsRepository

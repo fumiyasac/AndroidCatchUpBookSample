@@ -11,8 +11,8 @@ data class DayLedger(
 }
 
 /**
- * 月の明細を「日ごと」に束ねる。View・CSV・PDF・テストで同じ実装を使う唯一の入口。
- * 日付昇順。各日の entries は日付昇順→明細ID昇順で TOP と同じ並びになる。
+ * 月の明細を「日ごと」に束ねる。カレンダー画面の集計で使う。
+ * 明細のある日だけを日付昇順で返す。各日の entries は明細ID昇順に並ぶ。
  */
 object CalendarAggregator {
 

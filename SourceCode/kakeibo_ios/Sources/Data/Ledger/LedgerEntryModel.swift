@@ -5,7 +5,7 @@ import SwiftData
 @Model
 final class LedgerEntryModel {
     @Attribute(.unique) var id: String
-    /// 取引日。時刻は 00:00（グレゴリオ暦の年月日として扱う）。
+    /// 取引日。保存した時点の端末のタイムゾーンで 00:00 となる Date として持つ。
     var transactionDate: Date
     var kindRawValue: String
     var categoryId: Int
@@ -71,8 +71,8 @@ extension LedgerEntryModel {
     }
 }
 
-/// 取引日 ↔ Date の相互変換。時刻を持たないため、端末のタイムゾーンで 00:00 として生成する。
-/// タイムゾーンを変えても DB に残っている年月日は再取得で同じ値に戻るよう、取得時は Gregorian カレンダーで年月日を取り直す。
+/// 取引日 ↔ Date の相互変換。年月日を、変換した時点の端末のタイムゾーンで 00:00 となる Date として表す。
+/// 保存時のタイムゾーンは記録しない。保存後に端末のタイムゾーンが変わると、読み出した年月日がずれることがある。
 extension YearMonthDay {
     init(date: Date) {
         var cal = Calendar(identifier: .gregorian)

@@ -4,7 +4,7 @@ import Security
 /// Keychain（`kSecClassGenericPassword`）に対する**生の I/O だけ**を担う DataSource。
 /// 平文 PIN は決して書き込まず、保存するのは `{salt, hash}` の JSON バイト列のみ。
 /// アクセシビリティは `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` で、
-/// 端末初回解除後のみ可読・同期/バックアップ対象外とする。
+/// 端末の再起動後、最初にロックを解除してから読み取れる。同期の対象外で、別の端末へ復元しても使えない。
 final class KeychainPasscodeDataSource {
 
     private let service: String

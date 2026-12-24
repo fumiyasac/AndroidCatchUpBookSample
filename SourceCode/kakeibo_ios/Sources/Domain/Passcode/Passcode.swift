@@ -1,6 +1,6 @@
 import Foundation
 
-/// Keychain / Keystore に入れる検証情報。PIN 平文は含めない。
+/// Keychain に保存する検証情報。PIN 平文は含めない。
 struct PasscodeVerifier: Equatable, Sendable {
     let salt: String   // 16B hex
     let hash: String   // SHA-256 hex
@@ -40,7 +40,7 @@ enum PasscodeStoreError: Error, LocalizedError {
     }
 }
 
-/// テスト・プレビュー用のインメモリ実装。
+/// 単体テスト用のインメモリ実装。
 final class InMemoryPasscodeStore: PasscodeStore {
     private var verifier: PasscodeVerifier?
 

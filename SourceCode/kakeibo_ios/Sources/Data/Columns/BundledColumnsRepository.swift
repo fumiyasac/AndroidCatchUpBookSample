@@ -1,8 +1,8 @@
 import Foundation
 
-/// アプリにバンドルされた `mock-columns.json` を唯一のソースにする ColumnsRepository。
-/// 実機で kakeibo_backend に到達できない場面で [`FallbackColumnsRepository`] の
-/// 2 番手として呼ばれる。HTTP 側と形を揃えて `ColumnsSorter.sortedForDisplay` を通してから返す。
+/// アプリに同梱した `mock-columns.json` を読み込む ColumnsRepository。読み込めない場合は空の配列を返す。
+/// サーバーに接続できないとき、`FallbackColumnsRepository` の予備として呼ばれる。
+/// HTTP 側と同じく、`ColumnsSorter.sortedForDisplay` で並べ替えてから返す。
 final class BundledColumnsRepository: ColumnsRepository {
     private let data: [SavingColumn]
 

@@ -7,11 +7,11 @@ import Foundation
 /// - 列は `日付,カテゴリ,金額,メモ`（ヘッダ無し）
 /// - 日付昇順→明細 ID 昇順
 /// - 金額は通貨記号・桁区切りなしの整数文字列
-/// - メモはカンマ・改行・二重引用符を含む場合のみ `"..."` で囲み、`"` は `""` に二重化
+/// - カテゴリとメモはカンマ・改行・二重引用符を含む場合のみ `"..."` で囲み、`"` は `""` に二重化
 /// - 行末は CRLF、ファイル先頭に UTF-8 BOM
 enum ExpenseCsvFormatter {
 
-    /// 生の CSV テキスト（BOM・CRLF を含む UTF-8 の String ではなく Data を返す）。
+    /// CSV を UTF-8 のバイト列（先頭に BOM、改行は CRLF）で返す。
     static func render(entries: [LedgerEntry], for period: MonthPeriod) -> Data {
         let expenses = entries.filter { period.contains($0.date) && $0.kind == .expense }
             .sorted { lhs, rhs in

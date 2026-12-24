@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// 画面状態。空状態・読込中・表示を区別する UI State 型。
+/// 画面状態。読み込み中・表示・失敗を区別する。明細が 0 件の月も `loaded` に含む。
 enum MonthlyLedgerUiState: Equatable {
     case loading
     case loaded(MonthlySummary)
@@ -14,7 +14,7 @@ enum MonthlyLedgerUiState: Equatable {
 }
 
 /// 収入＆支出 TOP 画面の ViewModel。
-/// DB・HTTP の呼び出しや集計は Repository / LedgerAggregator に閉じ、View からは呼ばない。
+/// 永続化は LedgerRepository、集計は LedgerAggregator が担い、View からは直接呼ばない。
 @MainActor
 @Observable
 final class MonthlyLedgerViewModel {
@@ -28,7 +28,7 @@ final class MonthlyLedgerViewModel {
         self.period = initialPeriod
     }
 
-    /// 選択月を変える。TOP・カレンダー・グラフで共有する年月の更新口。
+    /// この ViewModel の選択月を変えて読み直す。タブ間で共有する年月は RootTabView が持つ。
     func selectMonth(year: Int, month: Int) {
         period = MonthPeriod(year: year, month: month)
         reload()
@@ -55,7 +55,7 @@ final class MonthlyLedgerViewModel {
         }
     }
 
-    /// 明細を保存（追加または編集）。保存後に合計と一覧を再描画する。
+    /// 明細を保存（追加または編集）。保存後に合計と一覧を読み直す。
     func save(_ entry: LedgerEntry) {
         do {
             try repository.upsert(entry)

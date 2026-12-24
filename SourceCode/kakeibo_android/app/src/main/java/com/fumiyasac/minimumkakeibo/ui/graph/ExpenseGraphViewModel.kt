@@ -29,7 +29,7 @@ sealed interface ExpenseGraphUiState {
  * 月別支出グラフ画面の ViewModel。
  * 集計は ExpenseGraphAggregator、CSV は ExpenseCsvFormatter に閉じる。
  *
- * period は外から [bind] で与える単一ソース方式。
+ * period は外から [bind] で受け取る。`_period` はその写しで、ViewModel の側からは月を変えない。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExpenseGraphViewModel(

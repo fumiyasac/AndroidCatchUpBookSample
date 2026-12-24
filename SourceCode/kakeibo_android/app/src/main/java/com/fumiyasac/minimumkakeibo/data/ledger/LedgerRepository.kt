@@ -39,7 +39,7 @@ class RoomLedgerRepository(
     }
 }
 
-/** オンメモリ実装。単体テストとプレビュー用。 */
+/** オンメモリ実装。単体テスト用。 */
 class InMemoryLedgerRepository(seed: List<LedgerEntry> = emptyList()) : LedgerRepository {
 
     private val storage: MutableStateFlow<Map<String, LedgerEntry>> =

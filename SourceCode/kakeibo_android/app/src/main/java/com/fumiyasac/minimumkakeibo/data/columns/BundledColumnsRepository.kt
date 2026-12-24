@@ -6,7 +6,7 @@ import com.fumiyasac.minimumkakeibo.domain.columns.SavingColumn
 import kotlinx.serialization.json.Json
 
 /**
- * `assets/mock-columns.json` を唯一のソースにする DataSource。
+ * `assets/mock-columns.json` を読み込む DataSource。読み込めない場合は空のリストを返す。
  * `kakeibo_backend/src/generate-db.ts` が `SourceCode/mock-columns.json` を書き出し、
  * `app/build.gradle.kts` の `copyMockColumns` タスクが assets 配下に載せる。
  */
@@ -29,8 +29,8 @@ class BundledColumnsDataSource(private val context: Context) {
 
 /**
  * アプリにバンドルされた mock-columns.json を返す ColumnsRepository。
- * 実機で kakeibo_backend に到達できない場面で [FallbackColumnsRepository] の
- * 2 番手として呼ばれる。HTTP 側と形を揃えて `ColumnsSorter.sortedForDisplay` を通す。
+ * サーバーに接続できないとき、[FallbackColumnsRepository] の予備として呼ばれる。
+ * HTTP 側と同じく、`ColumnsSorter.sortedForDisplay` で並べ替えてから返す。
  */
 class BundledColumnsRepository(
     private val dataSource: BundledColumnsDataSource

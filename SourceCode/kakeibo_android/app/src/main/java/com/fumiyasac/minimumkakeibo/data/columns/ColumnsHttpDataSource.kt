@@ -16,9 +16,9 @@ import java.util.concurrent.TimeUnit
  * 4 層 MVVM の最下層。
  *
  * - Android Emulator から kakeibo_backend に当てる既定ベースURLは `http://10.0.2.2:3000/`
- *   （Emulator 側から見た開発機の loopback。実機は LAN IP に差し替える）
- * - backend が立っていない実機では `FallbackColumnsRepository` が BundledColumnsRepository に
- *   切り替える。HTTP の待ち時間が長いと UX を悪化させるので接続・読み取りとも 3 秒で打ち切る。
+ *   （Emulator から見た開発機。実機では開発機の LAN IP に変え、network_security_config にも同じ IP を加える）
+ * - サーバーに接続できない場合は、`FallbackColumnsRepository` が予備の記事へ切り替える。
+ *   待ち時間を抑えるため、接続と読み取りは各 3 秒、呼び出し全体は 5 秒で打ち切る。
  */
 class ColumnsHttpDataSource(baseUrl: String = "http://10.0.2.2:3000/") {
 
