@@ -1,9 +1,6 @@
 package com.fumiyasac.minimumkakeibo.ui.ledger
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,6 +42,9 @@ import java.util.UUID
 fun LedgerEntryFormDialog(
     initialDate: YearMonthDay,
     editing: LedgerEntry?,
+    pickedReceiptUri: Uri?,
+    onPickReceiptImage: () -> Unit,
+    onReceiptConsumed: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (LedgerEntry) -> Unit
 ) {
@@ -64,24 +64,18 @@ fun LedgerEntryFormDialog(
     var showKindPicker by remember { mutableStateOf(false) }
 
     // レシート読み取り用の一時状態
+    // PhotoPicker の launcher は親画面側 (MonthlyLedgerScreen / CalendarScreen) で rememberLauncherForActivityResult
+    // しておく。AlertDialog の内側に置くと callback が発火しないケースがあるため、ここでは
+    // 親から受け取った `pickedReceiptUri` を監視するだけにする。
     val context = LocalContext.current
     var scanning by remember { mutableStateOf(false) }
     var scanError by remember { mutableStateOf<String?>(null) }
     var candidate by remember { mutableStateOf<ReceiptCandidate?>(null) }
-    // PhotoPicker の callback では uri を state に渡すだけ。実際の OCR は LaunchedEffect で駆動し、
-    // Dialog の lifecycle に沿って確実に起動・キャンセルされるようにする。
-    var scanRequestUri by remember { mutableStateOf<Uri?>(null) }
-    val picker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult // 選択キャンセルでは値を保つ
+    LaunchedEffect(pickedReceiptUri) {
+        val uri = pickedReceiptUri ?: return@LaunchedEffect
         scanError = null
         candidate = null
         scanning = true
-        scanRequestUri = uri
-    }
-    LaunchedEffect(scanRequestUri) {
-        val uri = scanRequestUri ?: return@LaunchedEffect
         try {
             // Repository 層にまとめた「画像 → 認識済み文字行 → 候補抽出」を 1 コールで呼ぶ。
             // OCR と Extractor の合成責務はここ（UI）ではなく Repository が持つ。
@@ -98,7 +92,7 @@ fun LedgerEntryFormDialog(
             scanError = "読み取りに失敗しました: ${t.message ?: "不明なエラー"}"
         } finally {
             scanning = false
-            scanRequestUri = null
+            onReceiptConsumed()
         }
     }
 
@@ -180,9 +174,7 @@ fun LedgerEntryFormDialog(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("レシートから読み取る（任意）", color = OliveGreen.Primary)
                     OutlinedButton(
-                        onClick = {
-                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        },
+                        onClick = onPickReceiptImage,
                         enabled = !scanning,
                         modifier = Modifier.fillMaxWidth()
                     ) {
