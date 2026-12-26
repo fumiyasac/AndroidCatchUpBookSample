@@ -804,13 +804,17 @@ UI/Ledger/LedgerEntryFormView.swift           PhotosPicker を表示
 **Android 実装スタック**
 
 ```
-ui/ledger/LedgerEntryFormDialog.kt            ActivityResultContracts.PickVisualMedia
-  └─ data/receipt/ReceiptRepository.kt        interface / DefaultReceiptRepository
-      └─ data/receipt/ReceiptOcr.kt           ReceiptTextRecognizer interface /
-                                               MlKitTextRecognizer（JapaneseTextRecognizerOptions）
+ui/ledger/MonthlyLedgerScreen.kt              ActivityResultContracts.PickVisualMedia（launcher は親画面で remember）
+ui/calendar/CalendarScreen.kt                 ActivityResultContracts.PickVisualMedia（同上）
+  └─ ui/ledger/LedgerEntryFormDialog.kt       親から渡された Uri を受け取り、LaunchedEffect で OCR を駆動
+      └─ data/receipt/ReceiptRepository.kt    interface / DefaultReceiptRepository
+          └─ data/receipt/ReceiptOcr.kt       ReceiptTextRecognizer interface /
+                                               MlKitTextRecognizer（JapaneseTextRecognizerOptions, withContext(Dispatchers.IO)）
   （domain/receipt/ReceiptCandidate.kt の ReceiptCandidateExtractor.extract で
      文字行 → 候補）
 ```
+
+> **launcher を Dialog の内側に置かない理由** — Compose の `AlertDialog` は別 Window で描画されるため、その内側で `rememberLauncherForActivityResult` を呼ぶと PhotoPicker の callback が発火しない既知の挙動がある。`MonthlyLedgerScreen` / `CalendarScreen` 側で `rememberLauncherForActivityResult` して選ばれた `Uri` を state 経由で Dialog へ渡す構成にしている。
 
 **責務分離** — 画像入力から候補カードまでを以下 3 段に分け、OS 固有部分と純粋ロジックを分離します。
 
