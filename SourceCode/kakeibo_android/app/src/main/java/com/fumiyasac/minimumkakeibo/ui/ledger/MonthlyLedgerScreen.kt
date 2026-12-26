@@ -2,6 +2,10 @@ package com.fumiyasac.minimumkakeibo.ui.ledger
 
 import com.fumiyasac.minimumkakeibo.shared.util.formatYen
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -138,12 +142,28 @@ fun MonthlyLedgerScreen(
         }
     }
 
+    // PhotoPicker の launcher は AlertDialog の内側に置くと callback が発火しないケースがあるため、
+    // 親の MonthlyLedgerScreen 側で remember し、選ばれた Uri を state 経由で Dialog に渡す。
+    var pickedReceiptUri by remember { mutableStateOf<Uri?>(null) }
+    val receiptPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) pickedReceiptUri = uri // 選択キャンセルは何もしない
+    }
+
     if (showingForm) {
         LedgerEntryFormDialog(
             initialDate = period.startInclusive,
             editing = editing,
-            onDismiss = { showingForm = false },
-            onSave = { viewModel.save(it); showingForm = false }
+            pickedReceiptUri = pickedReceiptUri,
+            onPickReceiptImage = {
+                receiptPicker.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            },
+            onReceiptConsumed = { pickedReceiptUri = null },
+            onDismiss = { showingForm = false; pickedReceiptUri = null },
+            onSave = { viewModel.save(it); showingForm = false; pickedReceiptUri = null }
         )
     }
 

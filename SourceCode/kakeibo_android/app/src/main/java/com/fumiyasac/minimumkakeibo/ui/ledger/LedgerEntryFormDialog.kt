@@ -1,9 +1,6 @@
 package com.fumiyasac.minimumkakeibo.ui.ledger
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +8,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -26,7 +25,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,7 +37,6 @@ import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerKind
 import com.fumiyasac.minimumkakeibo.domain.receipt.ReceiptCandidate
 import com.fumiyasac.minimumkakeibo.domain.ledger.YearMonthDay
 import com.fumiyasac.minimumkakeibo.ui.theme.OliveGreen
-import kotlinx.coroutines.launch
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,6 +44,9 @@ import java.util.UUID
 fun LedgerEntryFormDialog(
     initialDate: YearMonthDay,
     editing: LedgerEntry?,
+    pickedReceiptUri: Uri?,
+    onPickReceiptImage: () -> Unit,
+    onReceiptConsumed: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (LedgerEntry) -> Unit
 ) {
@@ -66,35 +66,35 @@ fun LedgerEntryFormDialog(
     var showKindPicker by remember { mutableStateOf(false) }
 
     // レシート読み取り用の一時状態
+    // PhotoPicker の launcher は親画面側 (MonthlyLedgerScreen / CalendarScreen) で rememberLauncherForActivityResult
+    // しておく。AlertDialog の内側に置くと callback が発火しないケースがあるため、ここでは
+    // 親から受け取った `pickedReceiptUri` を監視するだけにする。
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var scanning by remember { mutableStateOf(false) }
     var scanError by remember { mutableStateOf<String?>(null) }
     var candidate by remember { mutableStateOf<ReceiptCandidate?>(null) }
-    val picker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult // 選択キャンセルでは値を保つ
+    LaunchedEffect(pickedReceiptUri) {
+        val uri = pickedReceiptUri ?: return@LaunchedEffect
         scanError = null
+        candidate = null
         scanning = true
-        scope.launch {
-            try {
-                // Repository 層にまとめた「画像 → 認識済み文字行 → 候補抽出」を 1 コールで呼ぶ。
-                // OCR と Extractor の合成責務はここ（UI）ではなく Repository が持つ。
-                val repo = (context.applicationContext as com.fumiyasac.minimumkakeibo.MinimumKakeiboApplication)
-                    .container.receiptRepository
-                val scanned = repo.recognizeCandidate(uri)
-                if (scanned.shopName == null && scanned.date == null && scanned.amount == null) {
-                    scanError = "文字を認識できませんでした。もう一度撮影してください。"
-                } else {
-                    candidate = scanned
-                }
-            } catch (t: Throwable) {
-                // 読み取り失敗でも入力中の値は保つ
-                scanError = "読み取りに失敗しました: ${t.message ?: "不明なエラー"}"
-            } finally {
-                scanning = false
+        try {
+            // Repository 層にまとめた「画像 → 認識済み文字行 → 候補抽出」を 1 コールで呼ぶ。
+            // OCR と Extractor の合成責務はここ（UI）ではなく Repository が持つ。
+            val repo = (context.applicationContext as com.fumiyasac.minimumkakeibo.MinimumKakeiboApplication)
+                .container.receiptRepository
+            val scanned = repo.recognizeCandidate(uri)
+            if (scanned.shopName == null && scanned.date == null && scanned.amount == null) {
+                scanError = "文字を認識できませんでした。もう一度撮影してください。"
+            } else {
+                candidate = scanned
             }
+        } catch (t: Throwable) {
+            // 読み取り失敗でも入力中の値は保つ
+            scanError = "読み取りに失敗しました: ${t.message ?: "不明なエラー"}"
+        } finally {
+            scanning = false
+            onReceiptConsumed()
         }
     }
 
@@ -102,7 +102,12 @@ fun LedgerEntryFormDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (editing == null) "明細を追加" else "明細を編集") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // レシート読み取り候補まで入ると AlertDialog の text スロット高さを超えてしまい、
+            // 下側の要素（ボタン・候補・エラー）が画面外にクリップされるため縦スクロールを有効にする。
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 // 区分
                 Row(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
@@ -176,9 +181,7 @@ fun LedgerEntryFormDialog(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("レシートから読み取る（任意）", color = OliveGreen.Primary)
                     OutlinedButton(
-                        onClick = {
-                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        },
+                        onClick = onPickReceiptImage,
                         enabled = !scanning,
                         modifier = Modifier.fillMaxWidth()
                     ) {
