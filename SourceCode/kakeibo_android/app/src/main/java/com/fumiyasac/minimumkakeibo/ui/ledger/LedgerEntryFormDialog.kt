@@ -74,7 +74,6 @@ fun LedgerEntryFormDialog(
     var scanError by remember { mutableStateOf<String?>(null) }
     var candidate by remember { mutableStateOf<ReceiptCandidate?>(null) }
     LaunchedEffect(pickedReceiptUri) {
-        android.util.Log.i("ReceiptFix", "Dialog LaunchedEffect uri=$pickedReceiptUri")
         val uri = pickedReceiptUri ?: return@LaunchedEffect
         scanError = null
         candidate = null
@@ -188,11 +187,6 @@ fun LedgerEntryFormDialog(
                     ) {
                         Text(if (scanning) "読み取り中…" else "レシート画像を選ぶ")
                     }
-                    // 診断用: callback が親まで届いているか／scanning に遷移しているかを画面で確認する。
-                    Text(
-                        "DBG uri=${pickedReceiptUri?.toString()?.take(40) ?: "null"}  scanning=$scanning",
-                        color = OliveGreen.Primary
-                    )
                     val scanErrorMsg = scanError
                     if (scanErrorMsg != null) {
                         Text(scanErrorMsg, color = OliveGreen.Expense)
