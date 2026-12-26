@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -101,7 +103,12 @@ fun LedgerEntryFormDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (editing == null) "明細を追加" else "明細を編集") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // レシート読み取り候補まで入ると AlertDialog の text スロット高さを超えてしまい、
+            // 下側の要素（ボタン・候補・エラー）が画面外にクリップされるため縦スクロールを有効にする。
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 // 区分
                 Row(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
