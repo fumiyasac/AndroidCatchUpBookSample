@@ -141,6 +141,7 @@ fun CalendarScreen(
     val receiptPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
+        android.util.Log.i("ReceiptFix", "CalendarScreen picker callback uri=$uri")
         if (uri != null) pickedReceiptUri = uri // 選択キャンセルは何もしない
     }
 

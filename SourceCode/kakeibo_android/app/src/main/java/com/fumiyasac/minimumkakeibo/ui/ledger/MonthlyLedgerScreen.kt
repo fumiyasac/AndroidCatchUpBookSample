@@ -148,6 +148,7 @@ fun MonthlyLedgerScreen(
     val receiptPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
+        android.util.Log.i("ReceiptFix", "MonthlyLedgerScreen picker callback uri=$uri")
         if (uri != null) pickedReceiptUri = uri // 選択キャンセルは何もしない
     }
 
