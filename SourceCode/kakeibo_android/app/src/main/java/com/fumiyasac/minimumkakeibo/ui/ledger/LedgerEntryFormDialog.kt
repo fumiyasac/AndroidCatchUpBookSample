@@ -26,7 +26,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,7 +38,6 @@ import com.fumiyasac.minimumkakeibo.domain.ledger.LedgerKind
 import com.fumiyasac.minimumkakeibo.domain.receipt.ReceiptCandidate
 import com.fumiyasac.minimumkakeibo.domain.ledger.YearMonthDay
 import com.fumiyasac.minimumkakeibo.ui.theme.OliveGreen
-import kotlinx.coroutines.launch
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,34 +65,40 @@ fun LedgerEntryFormDialog(
 
     // レシート読み取り用の一時状態
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var scanning by remember { mutableStateOf(false) }
     var scanError by remember { mutableStateOf<String?>(null) }
     var candidate by remember { mutableStateOf<ReceiptCandidate?>(null) }
+    // PhotoPicker の callback では uri を state に渡すだけ。実際の OCR は LaunchedEffect で駆動し、
+    // Dialog の lifecycle に沿って確実に起動・キャンセルされるようにする。
+    var scanRequestUri by remember { mutableStateOf<Uri?>(null) }
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult // 選択キャンセルでは値を保つ
         scanError = null
+        candidate = null
         scanning = true
-        scope.launch {
-            try {
-                // Repository 層にまとめた「画像 → 認識済み文字行 → 候補抽出」を 1 コールで呼ぶ。
-                // OCR と Extractor の合成責務はここ（UI）ではなく Repository が持つ。
-                val repo = (context.applicationContext as com.fumiyasac.minimumkakeibo.MinimumKakeiboApplication)
-                    .container.receiptRepository
-                val scanned = repo.recognizeCandidate(uri)
-                if (scanned.shopName == null && scanned.date == null && scanned.amount == null) {
-                    scanError = "文字を認識できませんでした。もう一度撮影してください。"
-                } else {
-                    candidate = scanned
-                }
-            } catch (t: Throwable) {
-                // 読み取り失敗でも入力中の値は保つ
-                scanError = "読み取りに失敗しました: ${t.message ?: "不明なエラー"}"
-            } finally {
-                scanning = false
+        scanRequestUri = uri
+    }
+    LaunchedEffect(scanRequestUri) {
+        val uri = scanRequestUri ?: return@LaunchedEffect
+        try {
+            // Repository 層にまとめた「画像 → 認識済み文字行 → 候補抽出」を 1 コールで呼ぶ。
+            // OCR と Extractor の合成責務はここ（UI）ではなく Repository が持つ。
+            val repo = (context.applicationContext as com.fumiyasac.minimumkakeibo.MinimumKakeiboApplication)
+                .container.receiptRepository
+            val scanned = repo.recognizeCandidate(uri)
+            if (scanned.shopName == null && scanned.date == null && scanned.amount == null) {
+                scanError = "文字を認識できませんでした。もう一度撮影してください。"
+            } else {
+                candidate = scanned
             }
+        } catch (t: Throwable) {
+            // 読み取り失敗でも入力中の値は保つ
+            scanError = "読み取りに失敗しました: ${t.message ?: "不明なエラー"}"
+        } finally {
+            scanning = false
+            scanRequestUri = null
         }
     }
 
