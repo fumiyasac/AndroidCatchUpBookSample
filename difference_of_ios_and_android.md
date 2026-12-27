@@ -22,7 +22,8 @@ Repository が DataSource を受け取って組み立てるのは **Composition 
 | ViewModel | `@MainActor` の `@Observable` クラス | `ViewModel` + `MutableStateFlow` + `collectAsStateWithLifecycle` |
 | Repository | `protocol LedgerRepository` + `SwiftDataLedgerRepository` 等 | `interface LedgerRepository` + `RoomLedgerRepository` 等 |
 | DataSource（Ledger） | `LedgerLocalDataSource`（`ModelContext` を保持） | `LedgerEntryDao`（Room DAO） |
-| DataSource（Columns） | `ColumnsHttpDataSource`（URLSession + Decodable） | `ColumnsHttpDataSource`（Retrofit + kotlinx.serialization） |
+| DataSource（Columns） | `ColumnsHttpDataSource`（URLSession + Decodable）／ `BundledColumnsRepository` が読む `mock-columns.json`（バンドル） | `ColumnsHttpDataSource`（Retrofit + kotlinx.serialization）／ `BundledColumnsDataSource`（`assets/mock-columns.json`） |
+| Repository（Columns, 合成） | `FallbackColumnsRepository(primary: HttpColumnsRepository, fallback: BundledColumnsRepository)` | `FallbackColumnsRepository(primary = RetrofitColumnsRepository, fallback = BundledColumnsRepository)` |
 | DataSource（Passcode） | `KeychainPasscodeDataSource`（Keychain SecItem の生 I/O） | `KeystorePasscodeDataSource`（AES/GCM + filesDir の生 I/O） |
 | DataSource（Receipt） | `VisionTextRecognizer`（Vision OCR） | `MlKitTextRecognizer`（ML Kit JA） |
 | 非同期 | Swift Concurrency（`async/await`、`Task`） | `viewModelScope` + Kotlin Coroutines |
@@ -174,13 +175,15 @@ iOS Swift と Android Kotlin で、同じ名前・同じシグネチャ・同じ
 - iOS：`MinimumKakeiboApp.init` が Composition Root。以下を順に生成：
   1. `LedgerLocalDataSource(container:)` → `SwiftDataLedgerRepository(dataSource:)`
   2. `KeychainPasscodeDataSource()` → `KeychainPasscodeStore(dataSource:)` → `PasscodeGate(store:)`
-  3. `.environment(\.ledgerRepository, …)` と `.environment(gate)` で子ビューに流す
+  3. `ColumnsHttpDataSource(baseURL:)` → `HttpColumnsRepository(dataSource:)`（primary）と `BundledColumnsRepository()`（fallback）を `FallbackColumnsRepository(primary:fallback:)` で合成
+  4. `.environment(\.ledgerRepository, …)` / `.environment(\.columnsRepository, …)` / `.environment(gate)` で子ビューに流す
+  - なお `DefaultReceiptRepository` は Composition Root を通さず、`LedgerEntryFormView` 内で直接 `let repository: ReceiptRepository = DefaultReceiptRepository()` と生成している（下の Android とここだけ非対称）。
 - Android：`MinimumKakeiboApplication.container` に `DefaultAppContainer` を 1 つ持つ。
   コンストラクタで以下を順に組み立てる：
   1. `MinimumKakeiboDatabase.build(context)` → `LedgerEntryDao`（DataSource）→ `RoomLedgerRepository(dao)`
-  2. `ColumnsHttpDataSource()` → `RetrofitColumnsRepository(dataSource)`
+  2. `ColumnsHttpDataSource()` → `RetrofitColumnsRepository(dataSource)`（primary）と `BundledColumnsDataSource(context)` → `BundledColumnsRepository(dataSource)`（fallback）を `FallbackColumnsRepository(primary, fallback)` で合成
   3. `KeystorePasscodeDataSource(context)` → `KeystorePasscodeStore(dataSource)`
-  4. `MlKitTextRecognizer()` → `DefaultReceiptRepository(recognizer)`
+  4. `MlKitTextRecognizer(context.applicationContext)` → `DefaultReceiptRepository(recognizer)`
 - どちらも Hilt / @Inject のような DI コンテナは使っていません。**4 層の組み立て順を素朴なコードで見せる**ことを優先した構造です。
 
 ## 10. 書き手の感想と注意点
